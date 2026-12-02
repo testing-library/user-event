@@ -1,6 +1,10 @@
 const UIValue = Symbol('Displayed value in UI')
 const UISelection = Symbol('Displayed selection in UI')
 const InitialValue = Symbol('Initial value to compare on blur')
+const pendingResets = new WeakMap<
+  HTMLInputElement | HTMLTextAreaElement,
+  Event
+>()
 
 declare global {
   interface Element {
@@ -34,6 +38,7 @@ export function setUIValue(
   element: HTMLInputElement | HTMLTextAreaElement,
   value: string,
 ) {
+  finishUIReset(element)
   if (element[InitialValue] === undefined) {
     element[InitialValue] = element.value
   }
@@ -46,6 +51,7 @@ export function setUIValue(
 }
 
 export function getUIValue(element: HTMLInputElement | HTMLTextAreaElement) {
+  finishUIReset(element)
   return element[UIValue] === undefined
     ? element.value
     : String(element[UIValue])
@@ -67,7 +73,31 @@ export function clearInitialValue(
 export function getInitialValue(
   element: HTMLInputElement | HTMLTextAreaElement,
 ) {
+  finishUIReset(element)
   return element[InitialValue]
+}
+
+export function markUIReset(
+  element: HTMLInputElement | HTMLTextAreaElement,
+  event: Event,
+) {
+  finishUIReset(element)
+  pendingResets.set(element, event)
+}
+
+function finishUIReset(element: HTMLInputElement | HTMLTextAreaElement) {
+  const event = pendingResets.get(element)
+  // The native reset runs after dispatch. Until then, a listener can cancel it.
+  if (!event || event.eventPhase !== event.NONE) {
+    return
+  }
+
+  pendingResets.delete(element)
+  if (!event.defaultPrevented) {
+    setUIValueClean(element)
+    setUISelectionClean(element)
+    clearInitialValue(element)
+  }
 }
 
 export function setUISelectionRaw(
@@ -132,6 +162,7 @@ export type UISelectionRange = UISelection & {
 export function getUISelection(
   element: HTMLInputElement | HTMLTextAreaElement,
 ): UISelectionRange {
+  finishUIReset(element)
   const sel = element[UISelection] ?? {
     anchorOffset: element.selectionStart ?? 0,
     focusOffset: element.selectionEnd ?? 0,
@@ -146,6 +177,7 @@ export function getUISelection(
 export function hasUISelection(
   element: HTMLInputElement | HTMLTextAreaElement,
 ) {
+  finishUIReset(element)
   return !!element[UISelection]
 }
 

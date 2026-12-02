@@ -131,3 +131,80 @@ test.each([
     expect(element.value).toBe(text)
   },
 )
+
+test('type into a form input after a submit handler resets it', async () => {
+  const {element: form, user} = setup<HTMLFormElement>(
+    '<form><input /><button type="submit">Add</button></form>',
+  )
+  const input = form.querySelector('input')!
+  const submit = form.querySelector('button')!
+
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    form.reset()
+  })
+
+  await user.type(input, 'one')
+  expect(input).toHaveValue('one')
+
+  await user.click(submit)
+  expect(input).toHaveValue('')
+
+  await user.type(input, 'two')
+  expect(input).toHaveValue('two')
+})
+
+test('type after activating a native reset button', async () => {
+  const {element: form, user} = setup<HTMLFormElement>(
+    '<form><textarea>default</textarea><button type="reset">Reset</button></form>',
+  )
+  const textarea = form.querySelector('textarea')!
+  const reset = form.querySelector('button')!
+
+  await user.type(textarea, ' first')
+  expect(textarea).toHaveValue('default first')
+
+  await user.click(reset)
+  expect(textarea).toHaveValue('default')
+
+  await user.type(textarea, ' second')
+  expect(textarea).toHaveValue('default second')
+})
+
+test('reset an associated control outside the form and leave other forms alone', async () => {
+  const {
+    elements: [form, input, otherForm],
+    user,
+  } = setup<[HTMLFormElement, HTMLInputElement, HTMLFormElement]>(
+    '<form id="target"><select></select></form>' +
+    '<input form="target" name="elements" />' +
+    '<form><input /></form>',
+  )
+  const otherInput = otherForm.querySelector('input')!
+
+  await user.type(input, 'first')
+  await user.type(otherInput, 'unrelated')
+  form.reset()
+
+  expect(input).toHaveValue('')
+  expect(otherInput).toHaveValue('unrelated')
+  await user.type(input, 'second')
+  await user.type(otherInput, '!')
+  expect(input).toHaveValue('second')
+  expect(otherInput).toHaveValue('unrelated!')
+})
+
+test('type after a form reset inside a shadow root', async () => {
+  const {element: host, user} = setup('<div></div>')
+  const shadowRoot = host.attachShadow({mode: 'open'})
+  shadowRoot.innerHTML = '<form><input /></form>'
+  const form = shadowRoot.querySelector('form')!
+  const input = form.querySelector('input')!
+
+  await user.type(input, 'first')
+  form.reset()
+  expect(input).toHaveValue('')
+
+  await user.type(input, 'second')
+  expect(input).toHaveValue('second')
+})

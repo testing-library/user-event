@@ -57,11 +57,12 @@ const ClickInputOnEnter = [
 ]
 
 // https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#field-that-blocks-implicit-submission
+// Month and week are intentionally absent: browsers let them submit a form
+// alongside other fields instead of blocking implicit submission.
 const BlockImplicitSubmission = [
   'date',
   'datetime-local',
   'email',
-  'month',
   'number',
   'password',
   'search',
@@ -69,7 +70,6 @@ const BlockImplicitSubmission = [
   'text',
   'time',
   'url',
-  'week',
 ]
 
 const SubmitSingleInputOnEnter = [

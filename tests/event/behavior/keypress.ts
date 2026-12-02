@@ -215,6 +215,8 @@ test.each([
   [`<input type="range"/>`],
   [`<input type="color"/>`],
   [`<input type="file"/>`],
+  [`<input type="month"/>`],
+  [`<input type="week"/>`],
   [`<select><option>foo</option></select>`],
   [`<textarea></textarea>`],
   [
@@ -267,8 +269,6 @@ test.each([
   'email',
   'password',
   'date',
-  'month',
-  'week',
   'time',
   'datetime-local',
   'number',

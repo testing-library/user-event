@@ -103,6 +103,44 @@ describe('create DataTransfer', () => {
     expect(dt.getData('text')).toBe('bar')
   })
 
+  test('setting string data preserves file items with the same type', () => {
+    const dt = createDataTransfer(window)
+    const file = new File(['file'], 'file.txt', {type: 'text/plain'})
+    dt.items.add(file)
+
+    dt.setData('text/plain', 'text')
+
+    expect(dt.items).toHaveLength(2)
+    expect(dt.items[0].getAsFile() === file).toBe(true)
+    expect(dt.getData('text/plain')).toBe('text')
+  })
+
+  test('reading string data skips file items with the same type', () => {
+    const dt = createDataTransfer(window)
+    dt.items.add(new File(['file'], 'file.txt', {type: 'text/plain'}))
+    dt.items.add('text', 'text/plain')
+
+    expect(dt.getData('text/plain')).toBe('text')
+  })
+
+  test('clearing all string data preserves file items', () => {
+    const dt = createDataTransfer(window)
+    const textFile = new File(['file'], 'file.txt', {type: 'text/plain'})
+    const imageFile = new File(['image'], 'image.png', {type: 'image/png'})
+    dt.setData('text/plain', 'text')
+    dt.items.add(textFile)
+    dt.setData('text/html', '<b>text</b>')
+    dt.items.add(imageFile)
+    dt.setData('application/json', '{}')
+
+    dt.clearData()
+
+    expect(Array.from(dt.items, item => item.getAsFile()?.name)).toEqual([
+      'file.txt',
+      'image.png',
+    ])
+  })
+
   test('files operation', async () => {
     const f0 = new File(['bar'], 'bar0.txt', {type: 'text/plain'})
     const f1 = new File(['bar'], 'bar1.txt', {type: 'text/plain'})
@@ -143,29 +181,24 @@ describe('create DataTransfer', () => {
     expect(callback).not.toBeCalled()
   })
 
-  test('clear data', async () => {
-    const f0 = new File(['bar'], 'bar0.txt', {type: 'text/plain'})
+  test('clearing a string format preserves file items with the same type', () => {
+    const file = new File(['bar'], 'bar.txt', {type: 'text/plain'})
     const dt = createDataTransfer(window)
     dt.setData('text/html', 'foo')
-    dt.items.add(f0)
+    dt.items.add(file)
+    dt.items.add('text', 'text/plain')
 
     dt.clearData('text/plain')
 
-    expect(dt.types).toEqual(
-      expect.arrayContaining(
-        // TODO: Fix DataTransferStub
-        typeof window.DataTransfer === 'undefined'
-          ? ['text/html']
-          : ['text/html', 'Files'],
-      ),
-    )
+    expect(dt.items).toHaveLength(2)
+    expect(dt.items[1].getAsFile() === file).toBe(true)
+    expect(dt.getData('text/html')).toBe('foo')
+    expect(dt.getData('text/plain')).toBe('')
 
     dt.clearData('text/html')
 
-    expect(dt.types).toEqual(
-      // TODO: Fix DataTransferStub
-      typeof window.DataTransfer === 'undefined' ? [] : ['Files'],
-    )
+    expect(dt.items).toHaveLength(1)
+    expect(dt.items[0].getAsFile() === file).toBe(true)
   })
 })
 

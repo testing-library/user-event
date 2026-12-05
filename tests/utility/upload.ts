@@ -99,6 +99,20 @@ test('prevent file dialog per click event handler', async () => {
   expect(eventWasFired('input')).toBe(false)
 })
 
+test('remove the file dialog listener when clicking rejects', async () => {
+  const file = new File(['hello'], 'hello.png', {type: 'image/png'})
+  const {element, user} = setup<HTMLInputElement>(
+    '<input type="file" style="pointer-events: none" />',
+  )
+
+  await expect(user.upload(element, file)).rejects.toThrow('pointer-events: none')
+
+  element.style.pointerEvents = 'auto'
+  await user.click(element)
+
+  expect(element.files).toHaveLength(0)
+})
+
 test('upload multiple files', async () => {
   const files = [
     new File(['hello'], 'hello.png', {type: 'image/png'}),

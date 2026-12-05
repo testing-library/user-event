@@ -67,3 +67,35 @@ test('is save to call multiple times', () => {
   element.value = ''
   expect(element).toHaveValue('')
 })
+
+test.each(['file', 'FILE', 'FiLe'])(
+  'assigning type %s preserves files and reflects the attribute',
+  type => {
+    const {element} = setup<HTMLInputElement & {type: 'file'}>(
+      '<input type="file" />',
+    )
+    const file = new File(['foo'], 'foo.txt')
+    setFiles(element, createFileList(window, [file]))
+
+    Object.assign(element, {type})
+
+    expect(element.files).toHaveLength(1)
+    expect(element.files?.[0]).toBe(file)
+    expect(element).toHaveAttribute('type', type)
+  },
+)
+
+test.each(['', null, {toString: () => ''}])(
+  'assigning an empty value %s clears uploaded files',
+  value => {
+    const {element} = setup<HTMLInputElement & {type: 'file'}>(
+      '<input type="file" />',
+    )
+    setFiles(element, createFileList(window, [new File(['foo'], 'foo.txt')]))
+
+    Object.assign(element, {value})
+
+    expect(element.files).toHaveLength(0)
+    expect(element.value).toBe('')
+  },
+)

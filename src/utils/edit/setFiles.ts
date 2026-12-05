@@ -49,11 +49,13 @@ export function setFiles(
     value: {
       configurable: true,
       get: () => (files.length ? `C:\\fakepath\\${files[0].name}` : ''),
-      set(v: string) {
-        if (v === '') {
+      set(v: string | null) {
+        const value = v === null ? '' : `${v}`
+        if (value === '') {
           restore()
+          el.value = value
         } else {
-          valueDescr?.set?.call(el, v)
+          valueDescr?.set?.call(el, value)
         }
       },
     },
@@ -61,12 +63,15 @@ export function setFiles(
       configurable: true,
       get: () => 'file',
       set(v: string) {
-        if (v !== 'file') {
+        const type = `${v}`
+        if (type.toLowerCase() === 'file') {
+          el.setAttribute('type', type)
+        } else {
           restore()
           // In the browser the value will be empty.
           // In Jsdom the value will be the same as
           // before this element became file input - which might be empty.
-          ;(el as HTMLInputElement).type = v
+          ;(el as HTMLInputElement).type = type
         }
       },
     },

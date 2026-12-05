@@ -12,6 +12,17 @@ test('paste with empty clipboard', async () => {
   expect(getEvents('input')).toHaveLength(0)
 })
 
+test('paste after clearing clipboard text', async () => {
+  const {element, getEvents, user} = setup('<input value="unchanged" />')
+  await window.navigator.clipboard.writeText('foo')
+  await window.navigator.clipboard.writeText('')
+
+  await user.paste()
+
+  expect(getEvents('paste')).toHaveLength(1)
+  expect(element).toHaveValue('unchanged')
+})
+
 test('do not trigger input for paste with file data', async () => {
   const {getEvents, user} = setup(`<input/>`)
 

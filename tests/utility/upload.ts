@@ -228,6 +228,27 @@ test.each([
   },
 )
 
+test.each(['.png,', ',.png', '.png,,image/jpeg', '.png, ,image/jpeg'])(
+  'ignore empty accept tokens in %s when filtering files without a MIME type',
+  async accept => {
+    const {element, user} = setup<HTMLInputElement>(
+      `<input type="file" accept="${accept}" multiple />`,
+    )
+    const files = [
+      new File(['image'], 'image.png', {type: 'image/png'}),
+      new File(['image'], 'typeless.png'),
+      new File(['text'], 'text.txt'),
+    ]
+
+    await user.upload(element, files)
+
+    expect(Array.from(element.files as FileList, file => file.name)).toEqual([
+      'image.png',
+      'typeless.png',
+    ])
+  },
+)
+
 test('do not trigger input event when selected files are the same', async () => {
   const {element, eventWasFired, clearEventCalls, user} =
     setup<HTMLInputElement>('<input type="file" multiple/>')

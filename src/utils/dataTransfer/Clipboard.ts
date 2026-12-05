@@ -41,7 +41,7 @@ export function createClipboardItem(
     async getType(type: string) {
       const value = await this.data[type]
 
-      if (!value) {
+      if (value === undefined) {
         throw new Error(
           `${type} is not one of the available MIME types on this item.`,
         )

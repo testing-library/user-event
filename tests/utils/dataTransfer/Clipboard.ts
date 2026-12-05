@@ -16,6 +16,13 @@ describe('read from and write to clipboard', () => {
     await expect(window.navigator.clipboard.readText()).resolves.toBe('foo')
   })
 
+  test('read text after clearing the clipboard', async () => {
+    await window.navigator.clipboard.writeText('foo')
+    await window.navigator.clipboard.writeText('')
+
+    await expect(window.navigator.clipboard.readText()).resolves.toBe('')
+  })
+
   test('read and write item', async () => {
     const items = [
       createClipboardItem(window, new Blob(['foo'], {type: 'text/plain'})),

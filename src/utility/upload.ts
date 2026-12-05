@@ -76,6 +76,6 @@ function isAcceptableFile(file: File, accept: string) {
       } else if (wildcards.includes(acceptToken)) {
         return normalize(file.type).startsWith(acceptToken.replace('*', ''))
       }
-      return normalize(file.type) === acceptToken
+      return acceptToken !== '' && normalize(file.type) === acceptToken
     })
 }

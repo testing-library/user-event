@@ -87,6 +87,10 @@ function getTypeMatcher(type: string, exact: boolean) {
   const [group, sub] = type.split('/')
   const isGroup = !sub || sub === '*'
   return (item: DataTransferItem) => {
+    if (item.kind !== 'string') {
+      return false
+    }
+
     return exact
       ? item.type === (isGroup ? group : type)
       : isGroup
@@ -132,7 +136,11 @@ function createDataTransferStub(window: Window & typeof globalThis) {
           this.items.remove(matchIndex)
         }
       } else {
-        this.items.clear()
+        for (let i = this.items.length - 1; i >= 0; i--) {
+          if (this.items[i].kind === 'string') {
+            this.items.remove(i)
+          }
+        }
       }
     }
 

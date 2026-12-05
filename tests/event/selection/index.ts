@@ -192,6 +192,24 @@ describe('update selection when moving focus into element with own selection imp
     expect(document.getSelection()).toHaveProperty('focusNode', element)
     expect(document.getSelection()).toHaveProperty('focusOffset', 0)
   })
+  test.each([
+    [`<div contenteditable><input/></div>`, 0],
+    [`<div contenteditable><span>before</span><input/></div>`, 1],
+  ])(
+    'set cursor before input in contenteditable without prior selection: %s',
+    async (html, offset) => {
+      const {element} = setup(html)
+      const input = element.querySelector('input') as HTMLInputElement
+      document.getSelection()?.removeAllRanges()
+
+      focusElement(input)
+      expect(document.getSelection()).toHaveProperty('rangeCount', 1)
+      expect(document.getSelection()).toHaveProperty('anchorNode', element)
+      expect(document.getSelection()).toHaveProperty('anchorOffset', offset)
+      expect(document.getSelection()).toHaveProperty('focusNode', element)
+      expect(document.getSelection()).toHaveProperty('focusOffset', offset)
+    },
+  )
 })
 
 describe('move selection', () => {

@@ -13,7 +13,18 @@ export function updateSelectionOnFocus(element: Element) {
   const selection = element.ownerDocument.getSelection()
 
   /* istanbul ignore if */
-  if (!selection?.focusNode) {
+  if (!selection) {
+    return
+  }
+
+  // Without a prior selection, focusing an element with own selection
+  // inside a contenteditable puts a cursor right before the element.
+  if (!selection.focusNode) {
+    const parent = element.parentNode
+    if (hasOwnSelection(element) && parent && getContentEditable(element)) {
+      const offset = Array.prototype.indexOf.call(parent.childNodes, element)
+      selection.setBaseAndExtent(parent, offset, parent, offset)
+    }
     return
   }
 

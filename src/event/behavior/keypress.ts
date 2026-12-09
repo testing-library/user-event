@@ -1,3 +1,5 @@
+import {clearInitialValue, getInitialValue} from '../../document'
+import {type Instance} from '../../setup'
 import {isContentEditable, isEditable, isElementType} from '../../utils'
 import {input} from '../input'
 import {behavior} from './registry'
@@ -7,8 +9,8 @@ behavior.keypress = (event, target, instance) => {
     if (
       isElementType(target, 'button') ||
       (isElementType(target, 'input') &&
-        ClickInputOnEnter.includes(target.type)) ||
-        (isElementType(target, 'a') && Boolean(target.href))
+          ClickInputOnEnter.includes(target.type)) ||
+          (isElementType(target, 'a') && Boolean(target.href))
     ) {
       return () => {
         instance.dispatchUIEvent(target, 'click')
@@ -19,7 +21,10 @@ behavior.keypress = (event, target, instance) => {
         'input[type="submit"], button:not([type]), button[type="submit"]',
       )
       if (submit) {
-        return () => instance.dispatchUIEvent(submit, 'click')
+        return () => {
+          commitValueOnEnter(instance, target)
+          instance.dispatchUIEvent(submit, 'click')
+        }
       } else if (
         form &&
         SubmitSingleInputOnEnter.includes(target.type) &&
@@ -27,9 +32,12 @@ behavior.keypress = (event, target, instance) => {
           BlockImplicitSubmission.includes(el.type),
         ).length === 1
       ) {
-        return () => instance.dispatchUIEvent(form, 'submit')
+        return () => {
+          commitValueOnEnter(instance, target)
+          instance.dispatchUIEvent(form, 'submit')
+        }
       } else {
-        return
+        return () => commitValueOnEnter(instance, target)
       }
     }
   }
@@ -44,6 +52,18 @@ behavior.keypress = (event, target, instance) => {
     const inputData = event.key === 'Enter' ? '\n' : event.key
 
     return () => input(instance, target, inputData, inputType)
+  }
+}
+
+// Browsers commit the value of an input on Enter:
+// `change` is dispatched if the value changed and not again on blur.
+function commitValueOnEnter(instance: Instance, element: HTMLInputElement) {
+  const initialValue = getInitialValue(element)
+  if (initialValue !== undefined) {
+    if (element.value !== initialValue) {
+      instance.dispatchUIEvent(element, 'change')
+    }
+    clearInitialValue(element)
   }
 }
 

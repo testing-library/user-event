@@ -432,3 +432,24 @@ cases(
     },
   },
 )
+
+test('walk through radio group when `CSS.escape` is not available', () => {
+  const {element} = render(
+    `<div><input type="radio" name='a"b' value="x"/><input type="radio" name="other"/><input type="radio" name='a"b' value="y"/></div>`,
+  )
+  const [x, , y] = Array.from(element.querySelectorAll('input'))
+  x.focus()
+
+  const descriptor = Object.getOwnPropertyDescriptor(window, 'CSS')
+  Reflect.deleteProperty(window, 'CSS')
+  try {
+    setupInstance().dispatchUIEvent(x, 'keydown', {key: 'ArrowRight'})
+  } finally {
+    if (descriptor) {
+      Object.defineProperty(window, 'CSS', descriptor)
+    }
+  }
+
+  expect(y).toHaveFocus()
+  expect(y).toBeChecked()
+})

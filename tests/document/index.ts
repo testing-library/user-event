@@ -1,4 +1,4 @@
-import {render} from '#testHelpers'
+import {render, setup} from '#testHelpers'
 import {
   getUIValue,
   setUIValue,
@@ -404,4 +404,84 @@ test('trigger `change` event for elements in shadow DOM', async () => {
   element.blur()
 
   expect(onChange).toHaveBeenCalledTimes(1)
+})
+
+test('a direct form reset restores native selection without input or change events', async () => {
+  const {element: form, user} = setup<HTMLFormElement>(
+    '<form><input value="initial" /></form>',
+  )
+  const input = form.querySelector('input')!
+  const onInput = mocks.fn()
+  const onChange = mocks.fn()
+  input.addEventListener('input', onInput)
+  input.addEventListener('change', onChange)
+
+  await user.type(input, ' first')
+  input.defaultValue = 'default'
+  expect(input).toHaveValue('initial first')
+
+  for (const suffix of [' second', ' third']) {
+    setUISelection(input, {anchorOffset: 1, focusOffset: 3})
+    onInput.mockClear()
+    onChange.mockClear()
+    form.reset()
+    input.blur()
+
+    expect(input).toHaveValue('default')
+    expect(getUISelection(input)).toMatchObject({
+      startOffset: input.selectionStart,
+      endOffset: input.selectionEnd,
+    })
+    expect(onInput).not.toHaveBeenCalled()
+    expect(onChange).not.toHaveBeenCalled()
+
+    await user.type(input, suffix)
+    expect(input).toHaveValue('default' + suffix)
+  }
+})
+
+test('a canceled reset and a synthetic reset event preserve pending number input', async () => {
+  const {element: form, user} = setup<HTMLFormElement>(
+    '<form><input type="number" value="1" /></form>',
+  )
+  const input = form.querySelector('input')!
+  const onChange = mocks.fn()
+  input.addEventListener('change', onChange)
+
+  await user.type(input, '.')
+  expect(getUIValue(input)).toBe('1.')
+
+  form.dispatchEvent(new window.Event('reset', {bubbles: true}))
+  expect(getUIValue(input)).toBe('1.')
+
+  form.addEventListener(
+    'reset',
+    event => {
+      expect(getUIValue(input)).toBe('1.')
+      event.preventDefault()
+    },
+    {once: true},
+  )
+  form.reset()
+  expect(getUIValue(input)).toBe('1.')
+  await user.keyboard('5')
+  expect(input).toHaveValue(1.5)
+  input.blur()
+  expect(onChange).toHaveBeenCalledTimes(1)
+})
+
+test('reset a number input even when its native value already matches the default', async () => {
+  const {element: form, user} = setup<HTMLFormElement>(
+    '<form><input type="number" value="1" /></form>',
+  )
+  const input = form.querySelector('input')!
+
+  await user.type(input, '.')
+  expect(getUIValue(input)).toBe('1.')
+  expect(input).toHaveValue(1)
+
+  form.reset()
+  expect(input).toHaveValue(1)
+  expect(getUIValue(input)).toBe('1')
+  expect(getUISelection(input)).toMatchObject({startOffset: 0, endOffset: 0})
 })

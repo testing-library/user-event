@@ -1,11 +1,11 @@
 import {dispatchDOMEvent} from '../event'
-import {getActiveElement, isElementType} from '../utils'
+import {getActiveElement, getWindow, isElementType} from '../utils'
 import {
   prepareRangeTextInterceptor,
   prepareSelectionInterceptor,
   prepareValueInterceptor,
 } from './interceptor'
-import {clearInitialValue, getInitialValue} from './UI'
+import {clearInitialValue, getInitialValue, markUIReset} from './UI'
 
 const isPrepared = Symbol('Node prepared with document state workarounds')
 
@@ -72,7 +72,34 @@ function prepareElement(el: Element) {
     prepareValueInterceptor(el)
     prepareSelectionInterceptor(el)
     prepareRangeTextInterceptor(el)
+
+    // Reset events stay within their tree, including inside a shadow root.
+    el.getRootNode().addEventListener('reset', handleReset, true)
   }
 
   el[isPrepared] = isPrepared
+}
+
+function handleReset(event: Event) {
+  if (!event.isTrusted) {
+    return
+  }
+
+  const {HTMLFormElement} = getWindow(event.currentTarget as Node)
+  const form = event.target
+  if (!(form instanceof HTMLFormElement)) {
+    return
+  }
+
+  // A named control can shadow the form's elements property.
+  const controls = Reflect.get<HTMLFormElement, 'elements'>(
+    HTMLFormElement.prototype,
+    'elements',
+    form,
+  )
+  for (const control of Array.from(controls)) {
+    if (control[isPrepared] && isElementType(control, ['input', 'textarea'])) {
+      markUIReset(control, event)
+    }
+  }
 }

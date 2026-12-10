@@ -129,10 +129,12 @@ describe('update selection when moving focus into element with own selection imp
     expect(document.getSelection()).toHaveProperty('focusNode', text)
 
     focusElement(input)
-    expect(document.getSelection()).toHaveProperty('anchorNode', input)
-    expect(document.getSelection()).toHaveProperty('anchorOffset', 0)
-    expect(document.getSelection()).toHaveProperty('focusNode', input)
-    expect(document.getSelection()).toHaveProperty('focusOffset', 0)
+    // Browsers collapse the selection at the position of the input element.
+    const [node, offset] = isJsdomEnv() ? [input, 0] : [element, 1]
+    expect(document.getSelection()).toHaveProperty('anchorNode', node)
+    expect(document.getSelection()).toHaveProperty('anchorOffset', offset)
+    expect(document.getSelection()).toHaveProperty('focusNode', node)
+    expect(document.getSelection()).toHaveProperty('focusOffset', offset)
   })
 
   test('retain cursor position in contenteditable', async () => {

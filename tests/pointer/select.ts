@@ -16,6 +16,18 @@ test('single mousedown moves cursor to the end', async () => {
   expect(element).toHaveProperty('selectionStart', 11)
 })
 
+test('click on unfocused input moves cursor to the end', async () => {
+  const {element, user} = setup<HTMLInputElement>(`<input value="foo"/>`, {
+    focus: false,
+  })
+
+  await user.click(element)
+
+  expect(element).toHaveFocus()
+  expect(element).toHaveProperty('selectionStart', 3)
+  expect(element).toHaveProperty('selectionEnd', 3)
+})
+
 test('move focus to closest focusable element', async () => {
   const {element, user} = setup(`
     <div tabIndex="0">

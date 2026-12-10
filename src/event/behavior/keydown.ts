@@ -11,6 +11,7 @@ import {focusElement} from '../focus'
 import {input} from '../input'
 import {moveSelection, selectAll, setSelectionRange} from '../selection'
 import {walkRadio} from '../radio'
+import {stepRange} from '../range'
 import {BehaviorPlugin} from '.'
 import {behavior} from './registry'
 
@@ -25,14 +26,19 @@ const keydownBehavior: {
   [key: string]: BehaviorPlugin<'keydown'> | undefined
 } = {
   ArrowDown: (event, target, instance) => {
-    /* istanbul ignore else */
     if (isElementType(target, 'input', {type: 'radio'} as const)) {
       return () => walkRadio(instance, target, 1)
+    }
+    if (isElementType(target, 'input', {type: 'range'} as const)) {
+      return () => stepRange(instance, target, event.key)
     }
   },
   ArrowLeft: (event, target, instance) => {
     if (isElementType(target, 'input', {type: 'radio'} as const)) {
       return () => walkRadio(instance, target, -1)
+    }
+    if (isElementType(target, 'input', {type: 'range'} as const)) {
+      return () => stepRange(instance, target, event.key)
     }
     return () => moveSelection(target, -1)
   },
@@ -40,12 +46,17 @@ const keydownBehavior: {
     if (isElementType(target, 'input', {type: 'radio'} as const)) {
       return () => walkRadio(instance, target, 1)
     }
+    if (isElementType(target, 'input', {type: 'range'} as const)) {
+      return () => stepRange(instance, target, event.key)
+    }
     return () => moveSelection(target, 1)
   },
   ArrowUp: (event, target, instance) => {
-    /* istanbul ignore else */
     if (isElementType(target, 'input', {type: 'radio'} as const)) {
       return () => walkRadio(instance, target, -1)
+    }
+    if (isElementType(target, 'input', {type: 'range'} as const)) {
+      return () => stepRange(instance, target, event.key)
     }
   },
   Backspace: (event, target, instance) => {

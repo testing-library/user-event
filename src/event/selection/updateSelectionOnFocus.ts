@@ -1,9 +1,8 @@
 import {getContentEditable, hasOwnSelection} from '../../utils'
 
-// The browser implementation seems to have changed.
 // When focus is inside <input type="text"/>,
 // Chrome updates Selection to be collapsed at the position of the input element.
-// TODO: update implementation to match that of current browsers
+// TODO: apply that selection in jsdom too instead of selecting the element itself
 
 /**
  * Reset the Document Selection when moving focus into an element
@@ -18,7 +17,8 @@ export function updateSelectionOnFocus(element: Element) {
   }
 
   // If the focus moves inside an element with own selection implementation,
-  // the document selection will be this element.
+  // the document selection will be collapsed at the position of this element.
+  // If the DOM implementation didn't already do so, it will be this element.
   // But if the focused element is inside a contenteditable,
   // 1) a collapsed selection will be retained.
   // 2) other selections will be replaced by a cursor
@@ -34,8 +34,18 @@ export function updateSelectionOnFocus(element: Element) {
             : contenteditable
         selection.setBaseAndExtent(focusNode, 0, focusNode, 0)
       }
-    } else {
+    } else if (!isCollapsedAtElement(selection, element)) {
       selection.setBaseAndExtent(element, 0, element, 0)
     }
   }
+}
+
+// Replacing the selection set by the browser would reset the selection of the element itself.
+function isCollapsedAtElement(selection: Selection, element: Element) {
+  const parent = element.parentNode
+  if (!parent || !selection.isCollapsed || selection.focusNode !== parent) {
+    return false
+  }
+  const index = Array.from(parent.childNodes).indexOf(element)
+  return selection.focusOffset === index
 }

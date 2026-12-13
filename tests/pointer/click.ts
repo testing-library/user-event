@@ -336,6 +336,17 @@ describe('check/uncheck control per click', () => {
 
     expect(input).not.toBeChecked()
   })
+
+  test('clicking label content does not change nested non-focusable checkable input', async () => {
+    const {eventWasFired, user, xpathNode} = setup(
+      `<label><input type="checkbox" disabled/><span>foo</span></label>`,
+    )
+
+    await user.pointer({keys: '[MouseLeft]', target: xpathNode('//span')})
+
+    expect(xpathNode('//input')).not.toBeChecked()
+    expect(eventWasFired('change')).toBe(false)
+  })
 })
 
 describe('submit form per click', () => {

@@ -283,3 +283,48 @@ test.each([
   expect(getEvents('submit')).toHaveLength(0)
   expect(getEvents('click')).toHaveLength(0)
 })
+
+describe('commit value on Enter', () => {
+  test('dispatch change once and not again on blur', async () => {
+    const {element, user, getEvents} = setup<HTMLInputElement>(`<input/>`)
+
+    await user.keyboard('a{Enter}')
+    expect(getEvents('change')).toHaveLength(1)
+    expect(getEvents('change')[0]).toHaveProperty('target', element)
+
+    await user.keyboard('{Enter}')
+    element.blur()
+    expect(getEvents('change')).toHaveLength(1)
+  })
+
+  test('dispatch change again after another edit', async () => {
+    const {element, user, getEvents} = setup<HTMLInputElement>(`<input/>`)
+
+    await user.keyboard('a{Enter}b')
+    element.blur()
+
+    expect(getEvents('change')).toHaveLength(2)
+  })
+
+  test('do not dispatch change without a new value', async () => {
+    const {user, getEvents} = setup(`<input value="foo"/>`)
+
+    await user.keyboard('{Enter}')
+
+    expect(getEvents('change')).toHaveLength(0)
+  })
+
+  test.each([
+    [`<form><input/><button>submit</button></form>`, 'click'],
+    [`<form><input/></form>`, 'submit'],
+  ])('dispatch change before implicit submission: %s', async (html, next) => {
+    const {user, getEvents} = setup(html, {focus: 'form/input'})
+
+    await user.keyboard('a{Enter}')
+
+    const types = getEvents()
+      .map(e => e.type)
+      .filter(t => t === 'change' || t === next)
+    expect(types).toEqual(['change', next])
+  })
+})

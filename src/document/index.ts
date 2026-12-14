@@ -4,6 +4,7 @@ export {
   setUISelection,
   setUIValue,
   clearInitialValue,
+  getInitialValue,
 } from './UI'
 export type {UISelectionRange} from './UI'
 export {getValueOrTextContent} from './getValueOrTextContent'

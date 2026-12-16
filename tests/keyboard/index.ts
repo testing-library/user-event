@@ -213,3 +213,27 @@ test('typing on focused element with iframe', async () => {
 
   iframe.remove()
 })
+
+test('walking radio group inside shadow DOM with arrow keys', async () => {
+  const {elements, user} = setup(
+    `<input type="radio" name="choice" value="light"/><div></div>`,
+    {focus: false},
+  )
+  const [light, host] = elements as [HTMLInputElement, HTMLDivElement]
+  const shadowRoot = host.attachShadow({mode: 'open'})
+  shadowRoot.innerHTML = `
+    <input type="radio" name="choice" value="a"/>
+    <input type="radio" name="choice" value="b"/>
+  `
+  const [a, b] = Array.from(shadowRoot.querySelectorAll('input'))
+
+  a.focus()
+  await user.keyboard('{ArrowDown}')
+  expect(shadowRoot.activeElement).toBe(b)
+  expect(b).toBeChecked()
+  expect(light).not.toBeChecked()
+
+  await user.keyboard('{ArrowDown}')
+  expect(shadowRoot.activeElement).toBe(a)
+  expect(a).toBeChecked()
+})

@@ -453,3 +453,171 @@ test('walk through radio group when `CSS.escape` is not available', () => {
   expect(y).toHaveFocus()
   expect(y).toBeChecked()
 })
+
+cases(
+  'scope radio group walking by form owner',
+  ({focus, key, expectedTarget}) => {
+    const {eventWasFired, getEvents, xpathNode} = render(
+      `
+      <form id="f1">
+        <input type="radio" name="choice" value="a1"/>
+        <input type="radio" name="choice" value="a2"/>
+      </form>
+      <form id="f2">
+        <input type="radio" name="choice" value="b1"/>
+        <input type="radio" name="choice" value="b2"/>
+      </form>
+      <input type="radio" name="choice" value="loose1"/>
+      <input type="radio" name="choice" value="a3" form="f1"/>
+      <input type="radio" name="choice" value="loose2"/>
+      <form id="f3">
+        <input type="radio" name="choice" value="c1"/>
+      </form>
+      <form id="f4">
+        <input type="radio" value="u1"/>
+      </form>
+      <form id="f5">
+        <input type="radio" value="u2"/>
+      </form>
+      <form id="f6">
+        <input type="radio" name="disabled-group" value="d1"/>
+        <input type="radio" name="disabled-group" value="d2" disabled/>
+      </form>
+      `,
+      {focus},
+    )
+
+    const active = document.activeElement as Element
+    setupInstance().dispatchUIEvent(active, 'keydown', {key})
+
+    if (expectedTarget) {
+      const target = xpathNode(expectedTarget)
+      expect(getEvents('click')[0]).toHaveProperty('target', target)
+      expect(getEvents('input')[0]).toHaveProperty('target', target)
+      expect(target).toHaveFocus()
+      expect(target).toBeChecked()
+    } else {
+      expect(eventWasFired('click')).toBe(false)
+      expect(eventWasFired('input')).toBe(false)
+      expect(active).toHaveFocus()
+    }
+  },
+  {
+    'forward into form-associated radio outside form': {
+      focus: '//input[@value="a2"]',
+      key: 'ArrowDown',
+      expectedTarget: '//input[@value="a3"]',
+    },
+    'wrap around from form-associated radio to first radio in form': {
+      focus: '//input[@value="a3"]',
+      key: 'ArrowRight',
+      expectedTarget: '//input[@value="a1"]',
+    },
+    'wrap backward from first radio in form to form-associated radio': {
+      focus: '//input[@value="a1"]',
+      key: 'ArrowUp',
+      expectedTarget: '//input[@value="a3"]',
+    },
+    'do not cross from one form to another': {
+      focus: '//input[@value="b2"]',
+      key: 'ArrowDown',
+      expectedTarget: '//input[@value="b1"]',
+    },
+    'walk only unassociated radios when outside any form': {
+      focus: '//input[@value="loose1"]',
+      key: 'ArrowRight',
+      expectedTarget: '//input[@value="loose2"]',
+    },
+    'do nothing on solo radio in its own form': {
+      focus: '//input[@value="c1"]',
+      key: 'ArrowDown',
+    },
+    'do not cross form boundaries for unnamed radios': {
+      focus: '//input[@value="u1"]',
+      key: 'ArrowRight',
+    },
+    'do nothing when all other radios in group are disabled': {
+      focus: '//input[@value="d1"]',
+      key: 'ArrowDown',
+    },
+  },
+)
+
+test('walk through radio group inside shadow DOM without leaking', () => {
+  const {elements} = render(
+    `<input type="radio" name="choice" value="light"/><div></div><div></div>`,
+    {focus: false},
+  )
+  const [light, host1, host2] = elements as [
+    HTMLInputElement,
+    HTMLDivElement,
+    HTMLDivElement,
+  ]
+
+  const shadow1 = host1.attachShadow({mode: 'open'})
+  shadow1.innerHTML = `
+    <input type="radio" name="choice" value="s1"/>
+    <input type="radio" name="choice" value="s2"/>
+    <form>
+      <input type="radio" name="choice" value="s-form"/>
+    </form>
+  `
+  const [s1, s2, sForm] = Array.from(shadow1.querySelectorAll('input'))
+
+  const shadow2 = host2.attachShadow({mode: 'open'})
+  shadow2.innerHTML = `<input type="radio" name="choice" value="other"/>`
+  const other = shadow2.querySelector('input') as HTMLInputElement
+
+  const instance = setupInstance()
+
+  s1.focus()
+  instance.dispatchUIEvent(s1, 'keydown', {key: 'ArrowDown'})
+  expect(shadow1.activeElement).toBe(s2)
+  expect(s2).toBeChecked()
+  expect(light).not.toBeChecked()
+  expect(sForm).not.toBeChecked()
+  expect(other).not.toBeChecked()
+
+  instance.dispatchUIEvent(s2, 'keydown', {key: 'ArrowDown'})
+  expect(shadow1.activeElement).toBe(s1)
+  expect(s1).toBeChecked()
+
+  // Form boundary inside shadow root
+  sForm.focus()
+  instance.dispatchUIEvent(sForm, 'keydown', {key: 'ArrowDown'})
+  expect(shadow1.activeElement).toBe(sForm)
+  expect(sForm).not.toBeChecked()
+
+  // Light DOM radio does not cross into shadow roots
+  light.focus()
+  instance.dispatchUIEvent(light, 'keydown', {key: 'ArrowDown'})
+  expect(light).toHaveFocus()
+  expect(light).not.toBeChecked()
+})
+
+test('walk through radio group inside shadow DOM with no light DOM radios', () => {
+  const {element: host} = render(`<div></div>`, {focus: false})
+  const shadow = host.attachShadow({mode: 'closed'})
+  shadow.innerHTML = `
+    <input type="radio" name="only-shadow" value="a"/>
+    <input type="radio" name="only-shadow" value="b"/>
+  `
+  const [a, b] = Array.from(shadow.querySelectorAll('input'))
+  a.focus()
+
+  setupInstance().dispatchUIEvent(a, 'keydown', {key: 'ArrowRight'})
+
+  expect(shadow.activeElement).toBe(b)
+  expect(b).toBeChecked()
+})
+
+test('do not throw when walking a detached radio input', () => {
+  const radio = document.createElement('input')
+  radio.type = 'radio'
+  radio.name = 'detached'
+
+  expect(() =>
+    setupInstance().dispatchUIEvent(radio, 'keydown', {key: 'ArrowDown'}),
+  ).not.toThrow()
+  expect(radio).not.toBeChecked()
+})

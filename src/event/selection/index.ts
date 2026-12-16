@@ -1,6 +1,7 @@
 import {type EditableInputOrTextarea} from '../../utils'
 
 export {getInputRange} from './getInputRange'
+export {getWordBoundary} from './getWordBoundary'
 export {modifySelection} from './modifySelection'
 export {moveSelection} from './moveSelection'
 export {setSelectionPerMouseDown} from './setSelectionPerMouse'

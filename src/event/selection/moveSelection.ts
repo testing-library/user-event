@@ -1,11 +1,16 @@
-import {getUISelection} from '../../document'
+import {getUISelection, getUIValue} from '../../document'
 import {getNextCursorPosition, hasOwnSelection} from '../../utils'
+import {getWordBoundary} from './getWordBoundary'
 import {setSelection} from './setSelection'
 
 /**
  * Move the selection
  */
-export function moveSelection(node: Element, direction: -1 | 1) {
+export function moveSelection(
+  node: Element,
+  direction: -1 | 1,
+  byWord: boolean = false,
+) {
   // TODO: implement shift
 
   if (hasOwnSelection(node)) {
@@ -15,7 +20,13 @@ export function moveSelection(node: Element, direction: -1 | 1) {
       focusNode: node,
       focusOffset:
         selection.startOffset === selection.endOffset
-          ? selection.focusOffset + direction
+          ? byWord
+            ? getWordBoundary(
+                getUIValue(node),
+                selection.focusOffset,
+                direction,
+              )
+            : selection.focusOffset + direction
           : direction < 0
             ? selection.startOffset
             : selection.endOffset,

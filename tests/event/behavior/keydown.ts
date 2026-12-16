@@ -453,3 +453,70 @@ test('walk through radio group when `CSS.escape` is not available', () => {
   expect(y).toHaveFocus()
   expect(y).toBeChecked()
 })
+
+cases(
+  'move the caret by word with [Control]+[ArrowLeft/ArrowRight]',
+  ({value, offset, key, expectedOffset}) => {
+    const {element} = render<HTMLInputElement>(`<input value="${value}"/>`)
+    element.focus()
+    element.setSelectionRange(offset, offset)
+
+    const instance = setupInstance()
+    instance.system.keyboard.modifiers.Control = true
+    instance.dispatchUIEvent(element, 'keydown', {key, ctrlKey: true})
+
+    expect(getUISelection(element).focusOffset).toBe(expectedOffset)
+  },
+  {
+    'to the start of the previous word': {
+      value: 'hello world',
+      offset: 11,
+      key: 'ArrowLeft',
+      expectedOffset: 6,
+    },
+    'to the end of the next word': {
+      value: 'hello world',
+      offset: 0,
+      key: 'ArrowRight',
+      expectedOffset: 5,
+    },
+    'across punctuation and spaces': {
+      value: 'foo, bar',
+      offset: 8,
+      key: 'ArrowLeft',
+      expectedOffset: 5,
+    },
+  },
+)
+
+cases(
+  'delete a word with [Control]+[Backspace/Delete]',
+  ({value, offset, key, expectedValue, expectedOffset}) => {
+    const {element} = render<HTMLInputElement>(`<input value="${value}"/>`)
+    element.focus()
+    element.setSelectionRange(offset, offset)
+
+    const instance = setupInstance()
+    instance.system.keyboard.modifiers.Control = true
+    instance.dispatchUIEvent(element, 'keydown', {key, ctrlKey: true})
+
+    expect(element).toHaveValue(expectedValue)
+    expect(getUISelection(element).focusOffset).toBe(expectedOffset)
+  },
+  {
+    'backward from the end of a word': {
+      value: 'hello world',
+      offset: 11,
+      key: 'Backspace',
+      expectedValue: 'hello ',
+      expectedOffset: 6,
+    },
+    'forward from the start of a word': {
+      value: 'hello world',
+      offset: 0,
+      key: 'Delete',
+      expectedValue: ' world',
+      expectedOffset: 0,
+    },
+  },
+)

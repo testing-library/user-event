@@ -1,5 +1,11 @@
-import {getUIValue, setUISelection, getValueOrTextContent} from '../../document'
 import {
+  getUIValue,
+  setUISelection,
+  getValueOrTextContent,
+  getUISelection,
+} from '../../document'
+import {
+  EditableInputOrTextarea,
   getActiveElementOrBody,
   getTabDestination,
   hasOwnSelection,
@@ -9,8 +15,14 @@ import {
 } from '../../utils'
 import {focusElement} from '../focus'
 import {input} from '../input'
-import {moveSelection, selectAll, setSelectionRange} from '../selection'
+import {
+  getWordBoundary,
+  moveSelection,
+  selectAll,
+  setSelectionRange,
+} from '../selection'
 import {walkRadio} from '../radio'
+import {type Instance} from '../../setup'
 import {BehaviorPlugin} from '.'
 import {behavior} from './registry'
 
@@ -34,13 +46,15 @@ const keydownBehavior: {
     if (isElementType(target, 'input', {type: 'radio'} as const)) {
       return () => walkRadio(instance, target, -1)
     }
-    return () => moveSelection(target, -1)
+    return () =>
+      moveSelection(target, -1, instance.system.keyboard.modifiers.Control)
   },
   ArrowRight: (event, target, instance) => {
     if (isElementType(target, 'input', {type: 'radio'} as const)) {
       return () => walkRadio(instance, target, 1)
     }
-    return () => moveSelection(target, 1)
+    return () =>
+      moveSelection(target, 1, instance.system.keyboard.modifiers.Control)
   },
   ArrowUp: (event, target, instance) => {
     /* istanbul ignore else */
@@ -51,6 +65,10 @@ const keydownBehavior: {
   Backspace: (event, target, instance) => {
     if (isEditable(target)) {
       return () => {
+        if (instance.system.keyboard.modifiers.Control) {
+          deleteWord(instance, target, -1)
+          return
+        }
         input(instance, target, '', 'deleteContentBackward')
       }
     }
@@ -58,6 +76,10 @@ const keydownBehavior: {
   Delete: (event, target, instance) => {
     if (isEditable(target)) {
       return () => {
+        if (instance.system.keyboard.modifiers.Control) {
+          deleteWord(instance, target, 1)
+          return
+        }
         input(instance, target, '', 'deleteContentForward')
       }
     }
@@ -116,6 +138,28 @@ const keydownBehavior: {
       }
     }
   },
+}
+
+function deleteWord(
+  instance: Instance,
+  target: EditableInputOrTextarea,
+  direction: -1 | 1,
+) {
+  const selection = getUISelection(target)
+  if (selection.startOffset !== selection.endOffset) {
+    input(instance, target, '', 'deleteContentBackward')
+    return
+  }
+  const offset = getWordBoundary(
+    getUIValue(target),
+    selection.focusOffset,
+    direction,
+  )
+  setUISelection(target, {
+    anchorOffset: direction < 0 ? offset : selection.focusOffset,
+    focusOffset: direction < 0 ? selection.focusOffset : offset,
+  })
+  input(instance, target, '', 'deleteContentBackward')
 }
 
 const combinationBehavior: BehaviorPlugin<'keydown'> = (

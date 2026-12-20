@@ -1,7 +1,7 @@
 import {addListeners, EventHandlers} from './listeners'
 import userEvent from '#src'
 import {Options} from '#src/options'
-import {FOCUSABLE_SELECTOR} from '#src/utils'
+import {FOCUSABLE_SELECTOR, isFocusable} from '#src/utils'
 import {setSelection} from '#src/event/selection'
 
 export function render<Elements extends Element | Element[] = HTMLElement>(
@@ -28,7 +28,9 @@ export function render<Elements extends Element | Element[] = HTMLElement>(
   if (typeof focus === 'string') {
     ;(assertSingleNodeFromXPath(focus, div) as HTMLElement).focus()
   } else if (focus !== false) {
-    ;(div.querySelector(FOCUSABLE_SELECTOR) as HTMLElement | undefined)?.focus()
+    Array.from(div.querySelectorAll(FOCUSABLE_SELECTOR))
+      .find(isFocusable)
+      ?.focus()
   }
 
   if (selection) {
@@ -57,9 +59,9 @@ export function render<Elements extends Element | Element[] = HTMLElement>(
   type ElementsArray = Elements extends Array<Element> ? Elements : [Elements]
   // The HTMLCollection in lib.d.ts does not allow array access
   type ElementsCollection = HTMLCollection &
-    ElementsArray & {
-      item<N extends number>(i: N): ElementsArray[N]
-    }
+      ElementsArray & {
+        item<N extends number>(i: N): ElementsArray[N]
+      }
 
   return {
     element: div.firstChild as ElementsArray[0],

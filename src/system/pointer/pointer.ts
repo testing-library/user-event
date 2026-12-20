@@ -1,5 +1,10 @@
 import {type Instance} from '../../setup'
-import {assertPointerEvents, getTreeDiff, hasPointerEvents} from '../../utils'
+import {
+  assertPointerEvents,
+  getTreeDiff,
+  hasPointerEvents,
+  isInert,
+} from '../../utils'
 import {isDifferentPointerPosition, PointerPosition} from './shared'
 import {Buttons, getMouseEventButton, MouseButton} from './buttons'
 
@@ -97,6 +102,10 @@ export class Pointer {
     assertPointerEvents(instance, target)
 
     this.isDown = true
+    if (isInert(target)) {
+      this.isPrevented = true
+      return
+    }
     this.isPrevented = !instance.dispatchUIEvent(
       target,
       'pointerdown',
@@ -114,6 +123,9 @@ export class Pointer {
 
     this.isPrevented = false
     this.isDown = false
+    if (isInert(target)) {
+      return
+    }
     instance.dispatchUIEvent(target, 'pointerup', this.getEventInit(button))
   }
 

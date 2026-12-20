@@ -90,6 +90,19 @@ test('do nothing on disabled element', async () => {
   expect(getEvents()).toHaveLength(0)
 })
 
+test('do nothing on inert element', async () => {
+  const {xpathNode, getEvents, user} = setup(
+    '<form inert="true"><input placeholder="not focusable" /></form>',
+  )
+  const input = xpathNode<HTMLInputElement>('//input')
+
+  await user.type(input, 'can write')
+
+  expect(input).toHaveValue('')
+  expect(input).not.toHaveFocus()
+  expect(getEvents()).toHaveLength(0)
+})
+
 test('type into textarea in shadow DOM after value is reset', async () => {
   const {element: host, user} = setup('<div></div>')
   const element = host

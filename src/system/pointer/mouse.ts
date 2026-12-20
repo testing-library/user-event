@@ -6,7 +6,7 @@ import {
   setSelectionPerMouseDown,
 } from '../../event'
 import {type Instance} from '../../setup'
-import {getTreeDiff, isDisabled} from '../../utils'
+import {getTreeDiff, isDisabled, isInert} from '../../utils'
 import {Buttons, getMouseEventButton, MouseButton} from './buttons'
 import {isDifferentPointerPosition, pointerKey, PointerPosition} from './shared'
 
@@ -124,6 +124,9 @@ export class Mouse {
     }
 
     const target = this.getTarget(instance)
+    if (isInert(target)) {
+      return
+    }
     this.buttonDownTarget[button] = target
     const init = this.getEventInit('mousedown', keyDef.button)
     const disabled = isDisabled(target)
@@ -155,6 +158,10 @@ export class Mouse {
       return
     }
     const target = this.getTarget(instance)
+    if (isInert(target)) {
+      this.endSelecting()
+      return
+    }
     if (!isDisabled(target)) {
       if (!isPrevented) {
         const mouseUpInit = this.getEventInit('mouseup', keyDef.button)

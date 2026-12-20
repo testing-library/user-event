@@ -1,5 +1,6 @@
 import {isDisabled} from '../misc/isDisabled'
 import {isElementType} from '../misc/isElementType'
+import {isInert} from '../misc/isInert'
 
 export function getActiveElement(
   document: Document | ShadowRoot,
@@ -12,13 +13,13 @@ export function getActiveElement(
       return activeElementInShadowTree
     }
   } else if (activeElement && isElementType(activeElement, 'iframe')) {
-    const contentDocument = (activeElement as HTMLIFrameElement).contentDocument
+    const contentDocument = (activeElement).contentDocument
     if (contentDocument) {
       return getActiveElement(contentDocument)
     }
   }
-  // Browser does not yield disabled elements as document.activeElement - jsdom does
-  if (isDisabled(activeElement)) {
+  // Browser does not yield disabled or inert elements as document.activeElement - jsdom does
+  if (isDisabled(activeElement) || isInert(activeElement)) {
     return document.ownerDocument
       // TODO: verify behavior in ShadowRoot
       ? /* istanbul ignore next */ document.ownerDocument.body

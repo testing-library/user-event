@@ -66,5 +66,45 @@ describe.each([
       expect(getEvents('mouseover')).toHaveLength(0)
       expect(getEvents('click')).toHaveLength(1)
     })
+
+    test('do not focus or click inert element', async () => {
+      const {xpathNode, getEvents, user} = setup(
+        `<div inert><input /><span>inert text</span></div>`,
+      )
+      const input = xpathNode<HTMLInputElement>('//input')
+      const span = xpathNode<HTMLSpanElement>('//span')
+
+      await user.click(input)
+      await user.click(span)
+
+      expect(input).not.toHaveFocus()
+      expect(
+        span.contains(document.getSelection()?.anchorNode ?? null),
+      ).toBe(false)
+      expect(getEvents('pointerdown')).toHaveLength(0)
+      expect(getEvents('pointerup')).toHaveLength(0)
+      expect(getEvents('mousedown')).toHaveLength(0)
+      expect(getEvents('mouseup')).toHaveLength(0)
+      expect(getEvents('click')).toHaveLength(0)
+    })
+
+    test('release over inert element ends active selection', async () => {
+      const {xpathNode, user} = setup(
+        `<div><p>abcd</p><span inert>inert</span></div>`,
+      )
+      const p = xpathNode<HTMLParagraphElement>('//p')
+      const span = xpathNode<HTMLSpanElement>('//span')
+
+      await user.pointer([
+        {keys: '[MouseLeft>]', target: p, offset: 0},
+        {target: span},
+        {keys: '[/MouseLeft]'},
+      ])
+      const selectionAfterRelease = document.getSelection()?.toString()
+
+      await user.pointer({target: p, offset: 2})
+
+      expect(document.getSelection()?.toString()).toBe(selectionAfterRelease)
+    })
   }
 })

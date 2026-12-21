@@ -38,6 +38,21 @@ test('change file input', async () => {
   `)
 })
 
+test('a rejected upload does not select a file on a later click', async () => {
+  const {element, user} = setup<HTMLInputElement>(
+    '<input type="file" style="pointer-events: none" />',
+  )
+
+  await expect(user.upload(element, new File(['a'], 'a.txt'))).rejects.toThrow(
+    /has `pointer-events: none`/i,
+  )
+
+  element.style.pointerEvents = 'auto'
+  await user.click(element)
+
+  expect(element.files).toHaveLength(0)
+})
+
 test('relay click/upload on label to file input', async () => {
   const file = new File(['hello'], 'hello.png', {type: 'image/png'})
 

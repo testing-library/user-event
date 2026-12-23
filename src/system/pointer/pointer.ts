@@ -1,5 +1,10 @@
 import {type Instance} from '../../setup'
-import {assertPointerEvents, getTreeDiff, hasPointerEvents} from '../../utils'
+import {
+  assertPointerEvents,
+  getTreeDiff,
+  hasPointerEvents,
+  isInert,
+} from '../../utils'
 import {isDifferentPointerPosition, PointerPosition} from './shared'
 import {Buttons, getMouseEventButton, MouseButton} from './buttons'
 
@@ -34,6 +39,9 @@ export class Pointer {
 
   init(instance: Instance) {
     const target = this.getTarget(instance)
+    if (isInert(target)) {
+      return this
+    }
     const [, enter] = getTreeDiff(null, target)
     const init = this.getEventInit()
 
@@ -63,7 +71,7 @@ export class Pointer {
 
     return {
       leave: () => {
-        if (hasPointerEvents(instance, prevTarget)) {
+        if (!isInert(prevTarget) && hasPointerEvents(instance, prevTarget)) {
           if (prevTarget !== nextTarget) {
             instance.dispatchUIEvent(prevTarget, 'pointerout', init)
             leave.forEach(el =>
@@ -73,6 +81,9 @@ export class Pointer {
         }
       },
       enter: () => {
+        if (isInert(nextTarget)) {
+          return
+        }
         assertPointerEvents(instance, nextTarget)
 
         if (prevTarget !== nextTarget) {
@@ -83,6 +94,9 @@ export class Pointer {
         }
       },
       move: () => {
+        if (isInert(nextTarget)) {
+          return
+        }
         instance.dispatchUIEvent(nextTarget, 'pointermove', init)
       },
     }
@@ -93,6 +107,9 @@ export class Pointer {
       return
     }
     const target = this.getTarget(instance)
+    if (isInert(target)) {
+      return
+    }
 
     assertPointerEvents(instance, target)
 
@@ -109,6 +126,11 @@ export class Pointer {
       return
     }
     const target = this.getTarget(instance)
+    if (isInert(target)) {
+      this.isPrevented = false
+      this.isDown = false
+      return
+    }
 
     assertPointerEvents(instance, target)
 
@@ -125,7 +147,7 @@ export class Pointer {
     // Currently there is no PointerEventsCheckLevel that would
     // make this check not use the *asserted* cached value from `up`.
     /* istanbul ignore else */
-    if (hasPointerEvents(instance, target)) {
+    if (!isInert(target) && hasPointerEvents(instance, target)) {
       instance.dispatchUIEvent(target, 'pointerout', init)
       leave.forEach(el => instance.dispatchUIEvent(el, 'pointerleave', init))
     }

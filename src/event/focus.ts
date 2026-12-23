@@ -1,4 +1,4 @@
-import {findClosest, getActiveElement, isFocusable} from '../utils'
+import {findClosest, getActiveElement, isFocusable, isInert} from '../utils'
 import {updateSelectionOnFocus} from './selection'
 import {wrapEvent} from './wrapEvent'
 
@@ -9,6 +9,8 @@ import {wrapEvent} from './wrapEvent'
  * Focus closest focusable element.
  */
 export function focusElement(element: Element) {
+  if (isInert(element)) return
+
   const target = findClosest(element, isFocusable)
 
   const activeElement = getActiveElement(element.ownerDocument)

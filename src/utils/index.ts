@@ -29,6 +29,7 @@ export * from './misc/isDescendantOrSelf'
 export * from './misc/isElementType'
 export * from './misc/isVisible'
 export * from './misc/isDisabled'
+export * from './misc/isInert'
 export * from './misc/level'
 export * from './misc/wait'
 

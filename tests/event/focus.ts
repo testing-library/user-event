@@ -65,6 +65,32 @@ test('no events fired on a disabled focusable input', async () => {
   expect(element).not.toHaveFocus()
 })
 
+test('no events fired on an inert focusable element', async () => {
+  const {element, getEventSnapshot} = setup(`<form inert><button /></form>`, {
+    focus: false,
+  })
+  const button = element.firstElementChild as HTMLButtonElement
+  focusElement(button)
+  expect(getEventSnapshot()).toMatchInlineSnapshot(
+    `No events were fired on: form`,
+  )
+  expect(button).not.toHaveFocus()
+})
+
+test('does not focus outer focusable ancestor when target is inert', async () => {
+  const {element, getEventSnapshot} = setup(
+    `<div tabindex="0"><form inert><button /></form></div>`,
+    {focus: false},
+  )
+  const button = element.querySelector('button') as HTMLButtonElement
+  focusElement(button)
+  expect(getEventSnapshot()).toMatchInlineSnapshot(
+    `No events were fired on: div`,
+  )
+  expect(element).not.toHaveFocus()
+  expect(button).not.toHaveFocus()
+})
+
 test('no events fired on a hidden input', async () => {
   const {element, getEventSnapshot} = setup(`<input type="hidden" />`)
   focusElement(element)

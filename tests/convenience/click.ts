@@ -67,4 +67,45 @@ describe.each([
       expect(getEvents('click')).toHaveLength(1)
     })
   }
+
+  test('do nothing on inert button', async () => {
+    const {element, getEvents, user} = setup(`<button inert></button>`, {
+      focus: false,
+    })
+
+    await user[method](element)
+
+    expect(getEvents()).toHaveLength(0)
+    expect(element).not.toHaveFocus()
+  })
+
+  test('do nothing on checkbox inside inert ancestor', async () => {
+    const {element, getEvents, user} = setup(
+      `<form inert><input type="checkbox"/></form>`,
+      {focus: false},
+    )
+    const checkbox = element.firstElementChild as HTMLInputElement
+
+    await user[method](checkbox)
+
+    expect(getEvents()).toHaveLength(0)
+    expect(checkbox).not.toBeChecked()
+    expect(checkbox).not.toHaveFocus()
+  })
+})
+
+test('clicking label does not forward click or focus to inert control', async () => {
+  const {
+    elements: [label, form],
+    getEvents,
+    user,
+  } = setup(`<label for="in">foo</label><form inert><input id="in"/></form>`, {
+    focus: false,
+  })
+  const input = form.firstElementChild as HTMLInputElement
+
+  await user.click(label)
+
+  expect(getEvents('click')).toHaveLength(1)
+  expect(input).not.toHaveFocus()
 })

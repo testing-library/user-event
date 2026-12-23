@@ -6,7 +6,7 @@ import {
   setSelectionPerMouseDown,
 } from '../../event'
 import {type Instance} from '../../setup'
-import {getTreeDiff, isDisabled} from '../../utils'
+import {getTreeDiff, isDisabled, isInert} from '../../utils'
 import {Buttons, getMouseEventButton, MouseButton} from './buttons'
 import {isDifferentPointerPosition, pointerKey, PointerPosition} from './shared'
 
@@ -88,19 +88,19 @@ export class Mouse {
 
     return {
       leave: () => {
-        if (prevTarget !== nextTarget) {
+        if (!isInert(prevTarget) && prevTarget !== nextTarget) {
           instance.dispatchUIEvent(prevTarget, 'mouseout', init)
           leave.forEach(el => instance.dispatchUIEvent(el, 'mouseleave', init))
         }
       },
       enter: () => {
-        if (prevTarget !== nextTarget) {
+        if (!isInert(nextTarget) && prevTarget !== nextTarget) {
           instance.dispatchUIEvent(nextTarget, 'mouseover', init)
           enter.forEach(el => instance.dispatchUIEvent(el, 'mouseenter', init))
         }
       },
       move: () => {
-        if (isPrevented) {
+        if (isPrevented || isInert(nextTarget)) {
           return
         }
 
@@ -124,6 +124,10 @@ export class Mouse {
     }
 
     const target = this.getTarget(instance)
+    if (isInert(target)) {
+      delete this.buttonDownTarget[button]
+      return
+    }
     this.buttonDownTarget[button] = target
     const init = this.getEventInit('mousedown', keyDef.button)
     const disabled = isDisabled(target)
@@ -155,7 +159,7 @@ export class Mouse {
       return
     }
     const target = this.getTarget(instance)
-    if (!isDisabled(target)) {
+    if (!isDisabled(target) && !isInert(target)) {
       if (!isPrevented) {
         const mouseUpInit = this.getEventInit('mouseup', keyDef.button)
         instance.dispatchUIEvent(target, 'mouseup', mouseUpInit)

@@ -137,7 +137,7 @@ function editInputElement(
     }
   }
 
-  const {newValue, newOffset, oldValue} = calculateNewValue(
+  const {newValue, newOffset, oldValue, uiValue} = calculateNewValue(
     dataToInsert,
     element,
     inputRange,
@@ -159,7 +159,8 @@ function editInputElement(
     return
   }
 
-  setUIValue(element, newValue)
+  const previousValue = element.value
+  setUIValue(element, newValue, uiValue)
   setSelection({
     focusNode: element,
     anchorOffset: newOffset,
@@ -167,6 +168,11 @@ function editInputElement(
   })
 
   if (isDateOrTime(element)) {
+    // A partial time field can change the displayed digits without changing the value.
+    if (element.type === 'time' && previousValue === newValue) {
+      commitValueAfterInput(element, newOffset)
+      return
+    }
     if (isValidDateOrTimeValue(element, newValue)) {
       commitInput(instance, element, newOffset, {})
       instance.dispatchUIEvent(element, 'change')
@@ -210,18 +216,21 @@ function calculateNewValue(
   const epilog = value.substring(epilogStart, value.length)
 
   let newValue = `${prolog}${inputData}${epilog}`
+  let uiValue: string | undefined
   let newOffset = prologEnd + inputData.length
 
   if (isElementType(node, 'input', {type: 'time'} as const)) {
     const builtValue = buildTimeValue(newValue)
-    if (builtValue !== '' && isValidDateOrTimeValue(node, builtValue)) {
-      newValue = builtValue
-      newOffset = builtValue.length
+    if (builtValue && isValidDateOrTimeValue(node, builtValue.value)) {
+      newValue = builtValue.value
+      uiValue = builtValue.uiValue
+      newOffset = uiValue.length
     }
   }
 
   return {
     oldValue: value,
+    uiValue,
     newValue,
     newOffset,
   }

@@ -1,36 +1,30 @@
 const parseInt = globalThis.parseInt
 
-export function buildTimeValue(value: string): string {
-  const onlyDigitsValue = value.replace(/\D/g, '')
-  if (onlyDigitsValue.length < 2) {
-    return value
+export function buildTimeValue(value: string) {
+  const digits = value.replace(/\D/g, '')
+  const hourLength = /^[3-9]/.test(digits) ? 1 : 2
+  if (digits.length <= hourLength) {
+    return
   }
-  const firstDigit = parseInt(onlyDigitsValue[0], 10)
-  const secondDigit = parseInt(onlyDigitsValue[1], 10)
-  if (firstDigit >= 3 || (firstDigit === 2 && secondDigit >= 4)) {
-    let index
-    if (firstDigit >= 3) {
-      index = 1
-    } else {
-      index = 2
-    }
-    return build(onlyDigitsValue, index)
+
+  const hours = digits.slice(0, hourLength)
+  const minutes = digits.slice(hourLength, hourLength + 2)
+  const seconds = digits.slice(hourLength + 2, hourLength + 4)
+  const time = [format(hours, 23), format(minutes, 59)]
+  // Adding a seconds field can blur the input in Firefox. Wait for both digits.
+  if (seconds.length === 2) {
+    time.push(format(seconds, 59))
   }
-  if (value.length === 2) {
-    return value
-  }
-  return build(onlyDigitsValue, 2)
+
+  // Keep a partial field unpadded while typing. Otherwise the leading zero
+  // becomes an extra digit when the next key is appended.
+  const partial = minutes.length === 1 || seconds.length === 1
+  const formatted = time.join(':')
+  return {value: formatted, uiValue: partial ? value : formatted}
 }
 
-function build(onlyDigitsValue: string, index: number): string {
-  const hours = onlyDigitsValue.slice(0, index)
-  const validHours = Math.min(parseInt(hours, 10), 23)
-  const minuteCharacters = onlyDigitsValue.slice(index)
-  const parsedMinutes = parseInt(minuteCharacters, 10)
-  const validMinutes = Math.min(parsedMinutes, 59)
-  return `${validHours.toString().padStart(2, '0')}:${validMinutes
-    .toString()
-    .padStart(2, '0')}`
+function format(digits: string, max: number) {
+  return Math.min(parseInt(digits, 10), max).toString().padStart(2, '0')
 }
 
 export function isValidDateOrTimeValue(

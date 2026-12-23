@@ -323,12 +323,49 @@ cases(
   {
     'type time': {data: '01:05', value: '01:05'},
     'type time without `:`': {data: '0105', value: '01:05'},
+    'type a single minute digit': {data: '12:3', value: '12:03'},
+    'type time with seconds': {data: '12:34:56', value: '12:34:56'},
+    'type time with seconds separated by periods': {
+      data: '12.34.56',
+      value: '12:34:56',
+    },
+    'type time with seconds without separators': {
+      data: '123456',
+      value: '12:34:56',
+    },
+    'type time with leading zeros': {
+      data: '010203',
+      value: '01:02:03',
+    },
+    'type time with zero seconds': {data: '12:34:00', value: '12:34:00'},
     'correct values out of range': {data: '23:90', value: '23:59'},
     'overflow digit': {data: '9:25', value: '09:25'},
     'overflow hours': {data: '24:52', value: '23:52'},
     'ignore invalid characters': {data: '1a6bc36abd', value: '16:36'},
   },
 )
+
+test('wait for both seconds digits before changing the time', async () => {
+  const {element, user, getEvents} = setup('<input type="time" />')
+  await user.type(element, '12:34')
+  const changes = getEvents('change').length
+
+  await user.keyboard(':5')
+  expect(element).toHaveValue('12:34')
+  expect(getEvents('change')).toHaveLength(changes)
+
+  await user.keyboard('6')
+  expect(element).toHaveValue('12:34:56')
+  expect(getEvents('change')).toHaveLength(changes + 1)
+})
+
+test('paste a time with seconds', async () => {
+  const {element, user} = setup('<input type="time" />')
+
+  await user.paste('12:34:56')
+
+  expect(element).toHaveValue('12:34:56')
+})
 
 test.each([
   ['1e--5', 1e-5, '1e-5', 4],

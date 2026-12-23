@@ -33,12 +33,13 @@ export function isUISelectionStart(
 export function setUIValue(
   element: HTMLInputElement | HTMLTextAreaElement,
   value: string,
+  uiValue = value,
 ) {
   if (element[InitialValue] === undefined) {
     element[InitialValue] = element.value
   }
 
-  element[UIValue] = value
+  element[UIValue] = uiValue
 
   element.value = Object.assign(new String(value), {
     [UIValue]: true,

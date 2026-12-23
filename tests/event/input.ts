@@ -357,3 +357,58 @@ test.each([
     // expect(element.validity).toHaveProperty('badInput', expectedValue === null)
   },
 )
+
+describe('elements controlled by React', () => {
+  // React stores its internal instance per randomized property on the element.
+  function markAsReactElement(element: Element) {
+    Object.assign(element, {__reactFiber$abc: {}})
+  }
+
+  test('maintain cursor position if value is restored and reapplied', () => {
+    const {element} = render<HTMLInputElement>(`<input value="abc"/>`, {
+      selection: {focusOffset: 2},
+    })
+    markAsReactElement(element)
+    // React@17 rolls back the change before it applies the state update.
+    element.addEventListener('input', () => {
+      const newValue = element.value
+      element.value = 'abc'
+      element.value = newValue
+    })
+
+    input(setupInstance(), element, '', 'deleteContentBackward')
+
+    expect(element).toHaveValue('ac')
+    expect(element).toHaveProperty('selectionStart', 1)
+    expect(element).toHaveProperty('selectionEnd', 1)
+  })
+
+  test('move cursor to the end if a different value is applied', () => {
+    const {element} = render<HTMLInputElement>(`<input value="abc"/>`, {
+      selection: {focusOffset: 1},
+    })
+    markAsReactElement(element)
+    element.addEventListener('input', () => {
+      element.value = 'abc'
+      element.value = 'ABCD'
+    })
+
+    input(setupInstance(), element, 'x')
+
+    expect(element).toHaveValue('ABCD')
+    expect(element).toHaveProperty('selectionStart', 4)
+    expect(element).toHaveProperty('selectionEnd', 4)
+  })
+
+  test('programmatic change after incomplete date is reflected in UI value', () => {
+    const {element} = render<HTMLInputElement>(`<input type="date"/>`)
+    markAsReactElement(element)
+
+    input(setupInstance(), element, '2')
+    expect(getUIValue(element)).toBe('2')
+
+    element.value = '2020-06-29'
+
+    expect(getUIValue(element)).toBe('2020-06-29')
+  })
+})

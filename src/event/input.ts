@@ -171,6 +171,9 @@ function editInputElement(
       commitInput(instance, element, newOffset, {})
       instance.dispatchUIEvent(element, 'change')
       clearInitialValue(element)
+    } else {
+      // There is no `input` event, so stop tracking changes.
+      commitValueAfterInput(element, newOffset)
     }
   } else {
     commitInput(instance, element, newOffset, {

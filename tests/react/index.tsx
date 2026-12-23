@@ -23,6 +23,57 @@ test.each([0, 1])('maintain cursor position on controlled input', async () => {
   expect(screen.getByRole('textbox')).toHaveProperty('selectionEnd', 2)
 })
 
+test.each([
+  ['delete backward', 'abc{ArrowLeft}{Backspace}{Backspace}', 'c', 0],
+  ['delete forward', 'abc{Home}{Delete}{Delete}', 'c', 0],
+  [
+    'insert after moving the cursor',
+    'abeh{ArrowLeft}{ArrowLeft}CD{ArrowRight}FG',
+    'abCDeFGh',
+    7,
+  ],
+])(
+  'maintain cursor position over multiple edits on controlled input: %s',
+  async (_, keys, expectedValue, expectedOffset) => {
+    function Input() {
+      const [val, setVal] = useState('')
+
+      return <input value={val} onChange={e => setVal(e.target.value)} />
+    }
+
+    render(<Input />)
+    const user = userEvent.setup()
+    const element = screen.getByRole<HTMLInputElement>('textbox')
+    element.focus()
+
+    await user.keyboard(keys)
+
+    expect(element).toHaveValue(expectedValue)
+    expect(element).toHaveProperty('selectionStart', expectedOffset)
+    expect(element).toHaveProperty('selectionEnd', expectedOffset)
+  },
+)
+
+test('move cursor to the end if controlled input transforms the value', async () => {
+  function Input() {
+    const [val, setVal] = useState('ABC')
+
+    return (
+      <input value={val} onChange={e => setVal(e.target.value.toUpperCase())} />
+    )
+  }
+
+  render(<Input />)
+  const user = userEvent.setup()
+  const element = screen.getByRole<HTMLInputElement>('textbox')
+
+  await user.type(element, 'x', {initialSelectionStart: 1})
+
+  expect(element).toHaveValue('AXBC')
+  expect(element).toHaveProperty('selectionStart', 4)
+  expect(element).toHaveProperty('selectionEnd', 4)
+})
+
 test('trigger Synthetic `keypress` event for printable characters', async () => {
   const onKeyPress = mocks.fn()
   render(<input onKeyPress={onKeyPress} />)

@@ -1,5 +1,5 @@
 import {isElementType} from '../utils'
-import {startTrackValue, trackOrSetValue} from './trackValue'
+import {startTrackValue, trackOrSetValue, trackUIValue} from './trackValue'
 import {
   getUIValue,
   isUISelectionStart,
@@ -116,7 +116,8 @@ export function prepareValueInterceptor(
       return {
         applyNative: !!isUI,
         realArgs: sanitizeValue(this, value),
-        then: isUI ? undefined : () => trackOrSetValue(this, String(value)),
+        then: () =>
+          isUI ? trackUIValue(this) : trackOrSetValue(this, String(value)),
       }
     },
   )

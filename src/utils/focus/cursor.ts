@@ -96,10 +96,17 @@ function getNextCharacterContentNode(
   if (
     offset !== undefined &&
     isElement(node) &&
+    !isTreatedAsCharacterContent(node) &&
     nextOffset >= 0 &&
-    nextOffset < node.children.length
+    nextOffset < node.childNodes.length
   ) {
-    node = node.children[nextOffset]
+    node = getDescendant(
+      node.childNodes[nextOffset],
+      direction < 0 ? 'last' : 'first',
+    )
+    if (isTreatedAsCharacterContent(node)) {
+      return node
+    }
   }
   return walkNodes(
     node,
@@ -165,7 +172,7 @@ function walkNodes<T extends Node>(
 }
 
 function getDescendant(node: Node, direction: 'first' | 'last') {
-  while (node.hasChildNodes()) {
+  while (node.hasChildNodes() && !isTreatedAsCharacterContent(node)) {
     node = node[`${direction}Child`] as ChildNode
   }
   return node

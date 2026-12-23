@@ -50,6 +50,21 @@ test('type with focus', async () => {
   `)
 })
 
+test('type over selection extended per `{Shift>}{ArrowRight}{/Shift}`', async () => {
+  const {element, user} = setup<HTMLInputElement>('<input value="foobar"/>', {
+    selection: {focusOffset: 2},
+  })
+
+  await user.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}')
+
+  expect(element).toHaveProperty('selectionStart', 2)
+  expect(element).toHaveProperty('selectionEnd', 4)
+
+  await user.keyboard('x')
+
+  expect(element).toHaveValue('foxar')
+})
+
 test('type asynchronous', async () => {
   const {element, user, getEventSnapshot} = setup('<input/>', {delay: 1})
 

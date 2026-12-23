@@ -21,12 +21,15 @@ describe('restrict certain keydown behavior to editable context', () => {
 
 cases(
   'alter input selection',
-  ({html, selection, key, expectedSelection}) => {
+  ({html, selection, key, shiftKey = false, expectedSelection}) => {
     const {element} = render<HTMLInputElement>(html, {
       selection,
     })
 
-    setupInstance().dispatchUIEvent(element, 'keydown', {
+    const instance = setupInstance()
+    instance.system.keyboard.modifiers.Shift = shiftKey
+
+    instance.dispatchUIEvent(element, 'keydown', {
       key,
     })
 
@@ -59,6 +62,56 @@ cases(
       key: 'ArrowRight',
       expectedSelection: {anchorOffset: 3, focusOffset: 3},
     },
+    'extend selection per [Shift]+[ArrowRight]': {
+      html: `<input value="foobar"/>`,
+      selection: {anchorOffset: 2, focusOffset: 2},
+      key: 'ArrowRight',
+      shiftKey: true,
+      expectedSelection: {anchorOffset: 2, focusOffset: 3},
+    },
+    'extend selection per [Shift]+[ArrowLeft]': {
+      html: `<input value="foobar"/>`,
+      selection: {anchorOffset: 2, focusOffset: 2},
+      key: 'ArrowLeft',
+      shiftKey: true,
+      expectedSelection: {anchorOffset: 2, focusOffset: 1},
+    },
+    'shrink selection per [Shift]+[ArrowLeft]': {
+      html: `<input value="foobar"/>`,
+      selection: {anchorOffset: 2, focusOffset: 4},
+      key: 'ArrowLeft',
+      shiftKey: true,
+      expectedSelection: {anchorOffset: 2, focusOffset: 3},
+    },
+    'shrink backward selection per [Shift]+[ArrowRight]': {
+      html: `<input value="foobar"/>`,
+      selection: {anchorOffset: 4, focusOffset: 2},
+      key: 'ArrowRight',
+      shiftKey: true,
+      expectedSelection: {anchorOffset: 4, focusOffset: 3},
+    },
+    'keep selection at the start per [Shift]+[ArrowLeft]': {
+      html: `<input value="foobar"/>`,
+      selection: {anchorOffset: 2, focusOffset: 0},
+      key: 'ArrowLeft',
+      shiftKey: true,
+      expectedSelection: {anchorOffset: 2, focusOffset: 0},
+    },
+    'keep selection at the end per [Shift]+[ArrowRight]': {
+      html: `<input value="foobar"/>`,
+      selection: {anchorOffset: 4, focusOffset: 6},
+      key: 'ArrowRight',
+      shiftKey: true,
+      expectedSelection: {anchorOffset: 4, focusOffset: 6},
+    },
+    'extend selection on input without selection support per [Shift]+[ArrowRight]':
+      {
+        html: `<input type="number" value="1234"/>`,
+        selection: {anchorOffset: 1, focusOffset: 2},
+        key: 'ArrowRight',
+        shiftKey: true,
+        expectedSelection: {anchorOffset: 1, focusOffset: 3},
+      },
     'set cursor per [Home]': {
       html: `<input value="foobar"/>`,
       selection: {anchorOffset: 2, focusOffset: 4},
@@ -88,7 +141,7 @@ cases(
 
 cases(
   'alter document selection',
-  ({selection, key, expected}) => {
+  ({selection, key, shiftKey = false, expected}) => {
     const {
       elements: [, div],
       xpathNode,
@@ -97,14 +150,29 @@ cases(
       {selection},
     )
 
-    expected.forEach(expectedSelection => {
-      setupInstance().dispatchUIEvent(div, 'keydown', {key})
+    const instance = setupInstance()
+    instance.system.keyboard.modifiers.Shift = shiftKey
 
-      const {focusNode, focusOffset} = document.getSelection() as Selection
+    const initialSelection = document.getSelection() as Selection
+    const initialAnchor = {
+      anchorNode: initialSelection.anchorNode,
+      anchorOffset: initialSelection.anchorOffset,
+    }
+
+    expected.forEach(expectedSelection => {
+      instance.dispatchUIEvent(div, 'keydown', {key})
+
+      const {anchorNode, anchorOffset, focusNode, focusOffset} =
+        document.getSelection() as Selection
       expect({focusNode, focusOffset}).toEqual({
         focusNode: xpathNode(expectedSelection.focusNode),
         focusOffset: expectedSelection.focusOffset,
       })
+      expect({anchorNode, anchorOffset}).toEqual(
+        shiftKey
+          ? initialAnchor
+          : {anchorNode: focusNode, anchorOffset: focusOffset},
+      )
     })
   },
   {
@@ -155,6 +223,72 @@ cases(
         {focusNode: 'div/span[2]/text()', focusOffset: 3},
         {focusNode: 'div/span[2]/text()', focusOffset: 3},
       ],
+    },
+    'extend selection per [Shift]+[ArrowLeft]': {
+      selection: {
+        focusNode: 'div/span[2]/text()',
+        focusOffset: 1,
+      },
+      key: 'ArrowLeft',
+      shiftKey: true,
+      expected: [
+        {focusNode: 'div/span[2]/text()', focusOffset: 0},
+        {focusNode: 'div/span[1]/text()', focusOffset: 2},
+        {focusNode: 'div/span[1]/text()', focusOffset: 1},
+        {focusNode: 'div/span[1]/text()', focusOffset: 0},
+        {focusNode: 'div/span[1]/text()', focusOffset: 0},
+      ],
+    },
+    'extend selection per [Shift]+[ArrowRight]': {
+      selection: {
+        focusNode: 'div/span[1]/text()',
+        focusOffset: 2,
+      },
+      key: 'ArrowRight',
+      shiftKey: true,
+      expected: [
+        {focusNode: 'div/span[1]/text()', focusOffset: 3},
+        {focusNode: 'div/span[2]/text()', focusOffset: 1},
+        {focusNode: 'div/span[2]/text()', focusOffset: 2},
+        {focusNode: 'div/span[2]/text()', focusOffset: 3},
+        {focusNode: 'div/span[2]/text()', focusOffset: 3},
+      ],
+    },
+    'move focus past the anchor per [Shift]+[ArrowLeft]': {
+      selection: {
+        anchorNode: 'div/span[2]/text()',
+        anchorOffset: 2,
+        focusNode: 'div/span[2]/text()',
+        focusOffset: 3,
+      },
+      key: 'ArrowLeft',
+      shiftKey: true,
+      expected: [
+        {focusNode: 'div/span[2]/text()', focusOffset: 2},
+        {focusNode: 'div/span[2]/text()', focusOffset: 1},
+      ],
+    },
+    'shrink selection of all content per [Shift]+[ArrowLeft]': {
+      selection: {
+        anchorNode: 'div',
+        anchorOffset: 0,
+        focusNode: 'div',
+        focusOffset: 2,
+      },
+      key: 'ArrowLeft',
+      shiftKey: true,
+      expected: [{focusNode: 'div/span[2]/text()', focusOffset: 2}],
+    },
+    'keep selection of all content per [Shift]+[ArrowRight]': {
+      selection: {
+        anchorNode: 'div',
+        anchorOffset: 0,
+        focusNode: 'div',
+        focusOffset: 2,
+      },
+      key: 'ArrowRight',
+      shiftKey: true,
+      expected: [{focusNode: 'div', focusOffset: 2}],
     },
     // TODO: implement [Home] and [End] on contenteditable with element children
     // 'set cursor per [Home]': {

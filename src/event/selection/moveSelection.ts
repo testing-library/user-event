@@ -1,20 +1,30 @@
 import {getUISelection} from '../../document'
-import {getNextCursorPosition, hasOwnSelection} from '../../utils'
+import {
+  getContentEditable,
+  getNextCursorPosition,
+  hasOwnSelection,
+} from '../../utils'
+import {modifySelection} from './modifySelection'
 import {setSelection} from './setSelection'
 
 /**
  * Move the selection
  */
-export function moveSelection(node: Element, direction: -1 | 1) {
-  // TODO: implement shift
+export function moveSelection(
+  node: Element,
+  direction: -1 | 1,
+  /** Keep the anchor and only move the focus like with Shift+Arrows */
+  extend: boolean = false,
+) {
+  const updateSelection = extend ? modifySelection : setSelection
 
   if (hasOwnSelection(node)) {
     const selection = getUISelection(node)
 
-    setSelection({
+    updateSelection({
       focusNode: node,
       focusOffset:
-        selection.startOffset === selection.endOffset
+        extend || selection.startOffset === selection.endOffset
           ? selection.focusOffset + direction
           : direction < 0
             ? selection.startOffset
@@ -27,14 +37,16 @@ export function moveSelection(node: Element, direction: -1 | 1) {
       return
     }
 
-    if (selection.isCollapsed) {
+    if (extend || selection.isCollapsed) {
       const nextPosition = getNextCursorPosition(
         selection.focusNode,
         selection.focusOffset,
         direction,
       )
-      if (nextPosition) {
-        setSelection({
+      // Shift+Arrows do not extend the selection beyond the contenteditable.
+      const boundary = extend && getContentEditable(selection.focusNode)
+      if (nextPosition && (!boundary || boundary.contains(nextPosition.node))) {
+        updateSelection({
           focusNode: nextPosition.node,
           focusOffset: nextPosition.offset,
         })

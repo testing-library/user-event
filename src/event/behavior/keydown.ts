@@ -34,13 +34,15 @@ const keydownBehavior: {
     if (isElementType(target, 'input', {type: 'radio'} as const)) {
       return () => walkRadio(instance, target, -1)
     }
-    return () => moveSelection(target, -1)
+    return () =>
+      moveSelection(target, -1, instance.system.keyboard.modifiers.Shift)
   },
   ArrowRight: (event, target, instance) => {
     if (isElementType(target, 'input', {type: 'radio'} as const)) {
       return () => walkRadio(instance, target, 1)
     }
-    return () => moveSelection(target, 1)
+    return () =>
+      moveSelection(target, 1, instance.system.keyboard.modifiers.Shift)
   },
   ArrowUp: (event, target, instance) => {
     /* istanbul ignore else */

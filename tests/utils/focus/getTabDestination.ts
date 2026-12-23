@@ -141,3 +141,31 @@ test('skip unchecked radios if group has one checked', () => {
   expect(getTabDestination(elF, false)).toBe(elG)
   expect(getTabDestination(elF, true)).toBe(elE)
 })
+
+test('treat radios with same name but different form owner as separate groups', () => {
+  const {
+    elements: [formA, formB, elLoose, elAssociated, elLast],
+  } = setup(`
+        <form id="a">
+          <input type="radio" name="radio" checked/>
+          <input type="radio" name="radio"/>
+        </form>
+        <form id="b">
+          <input type="radio" name="radio"/>
+          <input type="radio" name="radio" checked/>
+        </form>
+        <input type="radio" name="radio"/>
+        <input type="radio" name="radio" form="a"/>
+        <input/>
+    `)
+  const [elA1, elA2] = Array.from(formA.children)
+  const [elB1, elB2] = Array.from(formB.children)
+
+  assertTabOrder([elA1, elB2, elLoose, elLast])
+
+  // Only the group of the focused radio is reduced to that radio
+  expect(getTabDestination(elA2, false)).toBe(elB2)
+  expect(getTabDestination(elB1, true)).toBe(elA1)
+  expect(getTabDestination(elAssociated, false)).toBe(elLast)
+  expect(getTabDestination(elAssociated, true)).toBe(elLoose)
+})

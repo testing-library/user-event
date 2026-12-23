@@ -29,13 +29,8 @@ export function getTabDestination(activeElement: Element, shift: boolean) {
     })
   }
 
-  const checkedRadio: Record<string, HTMLInputElement> = {}
+  const checkedRadios: HTMLInputElement[] = []
   let prunedElements = [document.body]
-  const activeRadioGroup = isElementType(activeElement, 'input', {
-    type: 'radio',
-  })
-    ? activeElement.name
-    : undefined
   enabledElements.forEach(currentElement => {
     const el = currentElement as HTMLInputElement
 
@@ -47,22 +42,20 @@ export function getTabDestination(activeElement: Element, shift: boolean) {
       if (el === activeElement) {
         prunedElements.push(el)
         return
-      } else if (el.name === activeRadioGroup) {
+      } else if (isSameRadioGroup(activeElement, el)) {
         return
       }
 
       // If we stumble upon a checked radio, remove the others
       if (el.checked) {
-        prunedElements = prunedElements.filter(
-          e => !isElementType(e, 'input', {type: 'radio', name: el.name}),
-        )
+        prunedElements = prunedElements.filter(e => !isSameRadioGroup(e, el))
         prunedElements.push(el)
-        checkedRadio[el.name] = el
+        checkedRadios.push(el)
         return
       }
 
       // If we already found the checked one, skip
-      if (typeof checkedRadio[el.name] !== 'undefined') {
+      if (checkedRadios.some(e => isSameRadioGroup(e, el))) {
         return
       }
     }
@@ -88,4 +81,14 @@ export function getTabDestination(activeElement: Element, shift: boolean) {
       return prunedElements[index]
     }
   }
+}
+
+// Radios with the same name but another form owner belong to another group.
+// https://html.spec.whatwg.org/multipage/input.html#radio-button-group
+function isSameRadioGroup(element: Element, radio: HTMLInputElement) {
+  return isElementType(element, 'input', {
+    type: 'radio',
+    name: radio.name,
+    form: radio.form,
+  })
 }

@@ -1,9 +1,9 @@
 import {focusElement, input, isAllSelected, selectAll} from '../event'
 import {type Instance} from '../setup'
-import {isDisabled, isEditable} from '../utils'
+import {isDisabled, isEditable, isInert} from '../utils'
 
 export async function clear(this: Instance, element: Element) {
-  if (!isEditable(element) || isDisabled(element)) {
+  if (!isEditable(element) || isDisabled(element) || isInert(element)) {
     throw new Error('clear()` is only supported on editable elements.')
   }
 

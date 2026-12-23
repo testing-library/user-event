@@ -75,16 +75,23 @@ describe('clear elements', () => {
 describe('throw error when clear is impossible', () => {
   test('only editable elements can be cleared', async () => {
     const {
-      elements: [disabled, readonly, div],
+      elements: [disabled, inert, readonly, div],
       user,
     } = setup(`
       <input value="hello" disabled/>
+      <form inert><input value="hello"/></form>
       <input value="hello" readonly/>
       <div>hello</div>
     `)
+    const inertInput = inert.firstElementChild as HTMLInputElement
 
     await expect(
       user.clear(disabled),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(
+      `clear()\` is only supported on editable elements.`,
+    )
+    await expect(
+      user.clear(inertInput),
     ).rejects.toThrowErrorMatchingInlineSnapshot(
       `clear()\` is only supported on editable elements.`,
     )

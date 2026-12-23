@@ -1,5 +1,11 @@
 import {getConfig} from '@testing-library/dom'
-import {hasPointerEvents, isDisabled, isElementType, wait} from '../utils'
+import {
+  hasPointerEvents,
+  isDisabled,
+  isElementType,
+  isInert,
+  wait,
+} from '../utils'
 import {type Instance} from '../setup'
 import {focusElement} from '../event'
 
@@ -55,9 +61,9 @@ async function selectOptionsBase(
         }
       }
     })
-    .filter(option => !isDisabled(option))
+    .filter(option => !isDisabled(option) && !isInert(option))
 
-  if (isDisabled(select) || !selectedOptions.length) return
+  if (isDisabled(select) || isInert(select) || !selectedOptions.length) return
 
   const selectOption = (option: HTMLOptionElement) => {
     option.selected = newValue

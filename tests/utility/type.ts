@@ -90,6 +90,43 @@ test('do nothing on disabled element', async () => {
   expect(getEvents()).toHaveLength(0)
 })
 
+test('do nothing on inert element', async () => {
+  const {element, getEvents, user} = setup('<input inert/>', {focus: false})
+
+  await user.type(element, 'foo')
+
+  expect(getEvents()).toHaveLength(0)
+  expect(element).toHaveValue('')
+  expect(element).not.toHaveFocus()
+})
+
+test('do nothing on element inside inert ancestor', async () => {
+  const {element, getEvents, user} = setup<HTMLFormElement>(
+    '<form inert="true"><input/></form>',
+    {focus: false},
+  )
+  const input = element.firstElementChild as HTMLInputElement
+
+  await user.type(input, 'can write')
+
+  expect(getEvents()).toHaveLength(0)
+  expect(input).toHaveValue('')
+  expect(input).not.toHaveFocus()
+})
+
+test('do nothing on inert element with skipClick', async () => {
+  const {element, getEvents, user} = setup<HTMLFormElement>(
+    '<form inert><input/></form>',
+    {focus: false},
+  )
+  const input = element.firstElementChild as HTMLInputElement
+
+  await user.type(input, 'can write', {skipClick: true})
+
+  expect(getEvents()).toHaveLength(0)
+  expect(input).toHaveValue('')
+})
+
 test('type into textarea in shadow DOM after value is reset', async () => {
   const {element: host, user} = setup('<div></div>')
   const element = host

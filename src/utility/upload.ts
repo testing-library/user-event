@@ -3,6 +3,7 @@ import {
   getWindow,
   isDisabled,
   isElementType,
+  isInert,
   setFiles,
 } from '../utils'
 import {type Instance} from '../setup'
@@ -25,7 +26,7 @@ export async function upload(
       } element does not accept file uploads`,
     )
   }
-  if (isDisabled(element)) return
+  if (isDisabled(element) || isInert(element)) return
 
   const files = (Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles])
     .filter(

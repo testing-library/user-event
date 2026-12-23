@@ -86,6 +86,28 @@ test('prevent input per paste event handler', async () => {
   expect(eventWasFired('input')).toBe(false)
 })
 
+test.each([
+  [
+    'setData',
+    (clipboardData: DataTransfer) => clipboardData.setData('text', 'bar'),
+  ],
+  ['clearData', (clipboardData: DataTransfer) => clipboardData.clearData()],
+])(
+  'paste keeps its original text when a handler calls %s',
+  async (_action, mutateClipboard) => {
+    const {element, user} = setup<HTMLInputElement>('<input />')
+    element.addEventListener('paste', event => {
+      if (event.clipboardData) {
+        mutateClipboard(event.clipboardData)
+      }
+    })
+
+    await user.paste('foo')
+
+    expect(element).toHaveValue('foo')
+  },
+)
+
 test('paste string provides clipboard data as text/plain', async () => {
   const {getEvents, user} = setup(`<input/>`)
 

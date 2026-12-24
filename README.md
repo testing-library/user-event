@@ -23,6 +23,7 @@
 [![Code Coverage][coverage-badge]][coverage]
 [![version][version-badge]][package]
 [![downloads][downloads-badge]][npmtrends]
+[![Socket Badge][socket-badge]][socket]
 [![MIT License][license-badge]][license]
 [![All Contributors][all-contributors-badge]](#contributors)
 [![PRs Welcome][prs-badge]][prs]
@@ -108,6 +109,8 @@ possible][contributors]. Contributions of any kind are welcome! 💚
 [package]: https://www.npmjs.com/package/@testing-library/user-event
 [downloads-badge]: https://img.shields.io/npm/dm/@testing-library/user-event.svg?style=flat-square
 [npmtrends]: https://www.npmtrends.com/@testing-library/user-event
+[socket-badge]: https://badge.socket.dev/npm/package/@testing-library/user-event?badgeStyle=flat-square
+[socket]: https://socket.dev/npm/package/@testing-library/user-event
 [license-badge]: https://img.shields.io/npm/l/@testing-library/user-event.svg?style=flat-square
 [license]: https://github.com/testing-library/user-event/blob/main/LICENSE
 [prs-badge]: https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square

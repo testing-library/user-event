@@ -1,6 +1,5 @@
-import userEvent from '#src'
+import userEvent, {createDataTransfer} from '#src'
 import {render, setup} from '#testHelpers'
-import {createDataTransfer} from '#src/utils'
 
 test('paste with empty clipboard', async () => {
   const {element, getEvents, user} = setup(`<input/>`)

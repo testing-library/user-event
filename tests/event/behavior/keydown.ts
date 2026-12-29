@@ -303,6 +303,28 @@ cases(
   },
 )
 
+test('tab to textarea keeps its selection', () => {
+  const {
+    elements: [button, textarea],
+  } = render<[HTMLButtonElement, HTMLTextAreaElement]>(
+    `<button></button><textarea>abcd</textarea>`,
+  )
+  const instance = setupInstance()
+
+  button.focus()
+  instance.dispatchUIEvent(button, 'keydown', {key: 'Tab'})
+  expect(textarea).toHaveFocus()
+  expect(textarea).toHaveProperty('selectionStart', 0)
+  expect(textarea).toHaveProperty('selectionEnd', 0)
+
+  textarea.setSelectionRange(1, 3)
+  button.focus()
+  instance.dispatchUIEvent(button, 'keydown', {key: 'Tab'})
+  expect(textarea).toHaveFocus()
+  expect(textarea).toHaveProperty('selectionStart', 1)
+  expect(textarea).toHaveProperty('selectionEnd', 3)
+})
+
 cases(
   'tab from a target moved during the keyboard event',
   ({focus, shiftKey = false, expectedFocus, expectedSelection}) => {

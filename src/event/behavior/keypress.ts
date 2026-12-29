@@ -1,4 +1,9 @@
-import {isContentEditable, isEditable, isElementType} from '../../utils'
+import {
+  isContentEditable,
+  isDisabled,
+  isEditable,
+  isElementType,
+} from '../../utils'
 import {input} from '../input'
 import {behavior} from './registry'
 
@@ -7,21 +12,30 @@ behavior.keypress = (event, target, instance) => {
     if (
       isElementType(target, 'button') ||
       (isElementType(target, 'input') &&
-        ClickInputOnEnter.includes(target.type)) ||
-        (isElementType(target, 'a') && Boolean(target.href))
+          ClickInputOnEnter.includes(target.type)) ||
+          (isElementType(target, 'a') && Boolean(target.href))
     ) {
       return () => {
         instance.dispatchUIEvent(target, 'click')
       }
     } else if (isElementType(target, 'input')) {
       const form = target.form
-      const submit = form?.querySelector(
-        'input[type="submit"], button:not([type]), button[type="submit"]',
-      )
+      if (!form) {
+        return
+      }
+
+      const submit = Array.from(
+        form.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+          'input[type="submit"], input[type="image"], button:not([type]), button[type="submit"]',
+        ),
+      ).find(button => button.form === form)
+
       if (submit) {
+        if (isDisabled(submit)) {
+          return
+        }
         return () => instance.dispatchUIEvent(submit, 'click')
       } else if (
-        form &&
         SubmitSingleInputOnEnter.includes(target.type) &&
         Array.from(form.querySelectorAll('input')).filter(el =>
           BlockImplicitSubmission.includes(el.type),

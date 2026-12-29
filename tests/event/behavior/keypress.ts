@@ -207,6 +207,37 @@ cases(
 )
 
 test.each([
+  ['<input type="image"/><button>Submit</button>', 'input[2]'],
+  ['<button>Submit</button><input type="image"/>', 'button'],
+  ['<input type="image" form="other"/><button>Submit</button>', 'button'],
+])(
+  'click the first submit button belonging to the form on Enter: %s',
+  async (buttons, expected) => {
+    const {user, getEvents, xpathNode} = setup(
+      `<form><input/>${buttons}</form><form id="other"></form>`,
+      {focus: 'form[1]/input[1]'},
+    )
+
+    await user.keyboard('{Enter}')
+
+    expect(getEvents('click')).toHaveLength(1)
+    expect(getEvents('click')[0].target).toBe(xpathNode(`form[1]/${expected}`))
+  },
+)
+
+test('do not submit on Enter when the first submit button is a disabled image', async () => {
+  const {user, getEvents} = setup(
+    `<form><input/><input type="image" disabled/><button>Submit</button></form>`,
+    {focus: 'form/input[1]'},
+  )
+
+  await user.keyboard('{Enter}')
+
+  expect(getEvents('click')).toHaveLength(0)
+  expect(getEvents('submit')).toHaveLength(0)
+})
+
+test.each([
   [`<input type="radio"/>`],
   [`<input type="checkbox"/>`],
   [`<input type="hidden"/>`],

@@ -108,7 +108,8 @@ const keydownBehavior: {
         instance.system.keyboard.modifiers.Shift,
       )
       focusElement(dest)
-      if (hasOwnSelection(dest)) {
+      // Browsers select the value of an input, but keep the selection of a textarea.
+      if (hasOwnSelection(dest) && isElementType(dest, 'input')) {
         setUISelection(dest, {
           anchorOffset: 0,
           focusOffset: dest.value.length,

@@ -23,8 +23,10 @@ behavior.keypress = (event, target, instance) => {
       } else if (
         form &&
         SubmitSingleInputOnEnter.includes(target.type) &&
-        Array.from(form.querySelectorAll('input')).filter(el =>
-          BlockImplicitSubmission.includes(el.type),
+        Array.from(form.elements).filter(
+          el =>
+            isElementType(el, 'input') &&
+            BlockImplicitSubmission.includes(el.type),
         ).length === 1
       ) {
         return () => instance.dispatchUIEvent(form, 'submit')

@@ -234,6 +234,21 @@ test.each([
   expect(getEvents('click')).toHaveLength(0)
 })
 
+test.each([
+  ['<form id="a"><input/></form><input form="a"/>', 0],
+  ['<form id="a"><input/><input form="b"/></form><form id="b"></form>', 1],
+  ['<input form="a"/><form id="a"></form>', 1],
+  ['<input form="a"/><form id="a"><input/></form>', 0],
+  ['<form id="a"><input/><input form="missing"/></form>', 1],
+])('count inputs by form owner on Enter: %s', async (html, submissions) => {
+  const {user, getEvents} = setup(html)
+
+  await user.keyboard('{Enter}')
+
+  expect(getEvents('submit')).toHaveLength(submissions)
+  expect(getEvents('click')).toHaveLength(0)
+})
+
 test('submit form on Enter after typing into a single number input', async () => {
   const {user, getEvents, xpathNode} = setup(
     `<form><input type="number"/></form>`,

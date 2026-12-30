@@ -3,7 +3,10 @@ import {blurElement, focusElement} from '../focus'
 import {behavior} from './registry'
 
 behavior.click = (event, target, instance) => {
-  const context = target.closest('button,input,label,select,textarea')
+  // Interactive content inside a label does not activate the labeled control.
+  const context = target.closest(
+    'a[href],button,details,input,label,select,textarea',
+  )
   const control = context && isElementType(context, 'label') && context.control
   if (control && control !== target) {
     return () => {

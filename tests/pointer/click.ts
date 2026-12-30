@@ -338,6 +338,40 @@ describe('check/uncheck control per click', () => {
   })
 })
 
+test.each([
+  ['link', `<a href="#terms">terms</a>`, 'a'],
+  ['element nested in link', `<a href="#terms"><b>terms</b></a>`, 'b'],
+  ['summary', `<details><summary>more</summary></details>`, 'summary'],
+])(
+  'clicking %s inside label does not click the control',
+  async (_, html, selector) => {
+    const {element, getEvents, user} = setup(
+      `<label>I accept <input type="checkbox"/>${html}</label>`,
+    )
+
+    await user.pointer({
+      keys: '[MouseLeft]',
+      target: element.querySelector(selector) as Element,
+    })
+
+    expect(getEvents('click')).toHaveLength(1)
+    expect(element.querySelector('input')).not.toBeChecked()
+  },
+)
+
+test('clicking link without href inside label clicks the control', async () => {
+  const {element, user} = setup(
+    `<label>I accept <input type="checkbox"/><a>terms</a></label>`,
+  )
+
+  await user.pointer({
+    keys: '[MouseLeft]',
+    target: element.querySelector('a') as Element,
+  })
+
+  expect(element.querySelector('input')).toBeChecked()
+})
+
 describe('submit form per click', () => {
   test('submits a form when clicking on a <button>', async () => {
     const {element, eventWasFired, user} = setup(

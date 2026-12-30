@@ -76,9 +76,9 @@ test.each(['Backspace', 'Delete'])(
     await user.type(editor, `{${key}}`)
 
     expect(getEvents('input')).toHaveLength(0)
-    expect(before.textContent).toBe('before')
-    expect(editor.textContent).toBe('')
-    expect(after.textContent).toBe('after')
+    expect(before).toHaveTextContent('before')
+    expect(editor).toBeEmptyDOMElement()
+    expect(after).toHaveTextContent('after')
   },
 )
 

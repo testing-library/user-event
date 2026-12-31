@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "module": "Node16",
+    "noEmit": true,
+    "strict": true,
+    "types": []
+  }
+}

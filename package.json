@@ -26,12 +26,13 @@
     "dist"
   ],
   "scripts": {
-    "build": "scripts ts-build2 --cjs --target es2019",
+    "build": "scripts ts-build2 --cjs --target es2019 && node scripts/esm-types.js",
     "lint": "eslint",
     "setup": "npm install && npm run validate -s",
     "setup:env": "node --experimental-import-meta-resolve scripts/setup.js",
     "test": "kcd-scripts test",
     "test:jest": "kcd-scripts test",
+    "test:types": "tsc -p tests/package",
     "test:toolbox": "NODE_OPTIONS='--experimental-vm-modules --experimental-modules --experimental-import-meta-resolve' node scripts/test.js",
     "test:debug": "kcd-scripts --inspect-brk test --runInBand",
     "test:update": "npm test -- --updateSnapshot --coverage",

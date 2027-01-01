@@ -27,6 +27,49 @@ test('do not trigger input event outside of editable context', () => {
 })
 
 cases(
+  'keypress handler moves focus',
+  async ({html, text = 'foo', expectedValue}) => {
+    const {
+      elements: [element, other],
+      user,
+    } = setup<[HTMLElement, HTMLInputElement]>(html)
+    element.focus()
+    element.addEventListener('keypress', () => other.focus())
+
+    await user.keyboard(text)
+
+    expect(other).toHaveValue(expectedValue)
+  },
+  {
+    'from checkbox to input': {
+      html: `<input type="checkbox"/><input/>`,
+      expectedValue: 'foo',
+    },
+    'from checkbox to input with [Space]': {
+      html: `<input type="checkbox"/><input/>`,
+      text: ' ',
+      expectedValue: '',
+    },
+    'from button to textarea': {
+      html: `<button></button><textarea></textarea>`,
+      expectedValue: 'foo',
+    },
+    'from button to readonly input': {
+      html: `<button></button><input readonly value="bar"/>`,
+      expectedValue: 'bar',
+    },
+    'from readonly input to input': {
+      html: `<input readonly/><input/>`,
+      expectedValue: 'oo',
+    },
+    'from select to input': {
+      html: `<select></select><input/>`,
+      expectedValue: 'oo',
+    },
+  },
+)
+
+cases(
   'for [Enter]',
   ({html, shiftKey, inputType, expectedValue, expectedHtml}) => {
     const {element, getEvents} = render<HTMLTextAreaElement>(html, {

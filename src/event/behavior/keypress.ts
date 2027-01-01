@@ -1,4 +1,10 @@
-import {isContentEditable, isEditable, isElementType} from '../../utils'
+import {
+  getActiveElementOrBody,
+  isContentEditable,
+  isEditable,
+  isEditableInputOrTextArea,
+  isElementType,
+} from '../../utils'
 import {input} from '../input'
 import {behavior} from './registry'
 
@@ -45,6 +51,32 @@ behavior.keypress = (event, target, instance) => {
 
     return () => input(instance, target, inputData, inputType)
   }
+
+  // If an event handler moves the focus to an editable element,
+  // the browser inserts the character there,
+  // unless the previously focused element handles the key on its own.
+  if (
+    event.key !== 'Enter' &&
+    !isEditableInputOrTextArea(target) &&
+    !isElementType(target, 'select') &&
+    !(event.key === ' ' && isCheckable(target))
+  ) {
+    const activeElement = getActiveElementOrBody(instance.config.document)
+
+    return () => {
+      const newActiveElement = getActiveElementOrBody(instance.config.document)
+      if (newActiveElement !== activeElement && isEditable(newActiveElement)) {
+        input(instance, newActiveElement, event.key, 'insertText')
+      }
+    }
+  }
+}
+
+function isCheckable(element: Element) {
+  return (
+    isElementType(element, 'input', {type: 'checkbox'}) ||
+    isElementType(element, 'input', {type: 'radio'})
+  )
 }
 
 const ClickInputOnEnter = [

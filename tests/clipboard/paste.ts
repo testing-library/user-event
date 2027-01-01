@@ -143,6 +143,22 @@ test('should type and paste text in <input type="tel"> up to maxLength', async (
   expect(element).toHaveValue('123')
 })
 
+test.each(['', 'maxlength="7"'])(
+  'normalizes pasted line endings before editing <textarea %s>',
+  async attributes => {
+    const {element, user} = setup<HTMLTextAreaElement>(
+      `<textarea ${attributes}>x-y</textarea>`,
+      {selection: {anchorOffset: 1, focusOffset: 2}},
+    )
+
+    await user.paste('a\r\nb\rc')
+
+    expect(element.value).toBe('xa\nb\ncy')
+    expect(element.selectionStart).toBe(6)
+    expect(element.selectionEnd).toBe(6)
+  },
+)
+
 test('should replace selected text all at once', async () => {
   const {element, user} = setup<HTMLInputElement>(
     '<input value="hello world" />',

@@ -45,7 +45,10 @@ export function createEvent<K extends EventType>(
 ) {
   const window = getWindow(target)
   const {EventType, defaultInit} = eventMap[type]
-  const event = new (getEventConstructors(window)[EventType])(type, defaultInit)
+  // The fallbacks are only created if the environment lacks the constructor.
+  const EventConstructor =
+    window[EventType] ?? getEventConstructors(window)[EventType]
+  const event = new EventConstructor(type, defaultInit)
   eventInitializer[EventType].forEach(f =>
     f(event as never, (init ?? {}) as never),
   )
